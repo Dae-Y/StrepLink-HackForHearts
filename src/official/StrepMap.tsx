@@ -87,7 +87,7 @@ export default function StrepMap({ onOpenForecast, height = 440 }: { onOpenForec
   const box = useRef<HTMLDivElement>(null)
   const [L, setLeaflet] = useState<typeof Leaflet | null>(null)
   const [mapError, setMapError] = useState(false)
-  const [tiles, setTiles] = useState(false)
+  const [tiles, setTiles] = useState(true)
   const map = useRef<Leaflet.Map | null>(null)
 
   const maxPop = useMemo(() => Math.max(...communitiesByName.map(c => c.population)), [])
@@ -117,6 +117,13 @@ export default function StrepMap({ onOpenForecast, height = 440 }: { onOpenForec
     const base = tiles ? L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 12, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }) : offlineLayer(L)
+    // No network, or tiles blocked: fall back to the offline grid instead of leaving the map blank.
+    let loaded = 0, failed = 0
+    if (tiles) {
+      const tl = base as Leaflet.TileLayer
+      tl.on('tileload', () => { loaded++ })
+      tl.on('tileerror', () => { failed++; if (!loaded && failed >= 3) setTiles(false) })
+    }
     base.addTo(map.current)
     return () => { base.remove() }
   }, [L, tiles])
@@ -161,7 +168,7 @@ export default function StrepMap({ onOpenForecast, height = 440 }: { onOpenForec
       <button className="mp-btn" aria-pressed={tiles} onClick={() => setTiles(!tiles)}>{tiles ? 'Hide' : 'Show'} online basemap</button>
       {sel && <button className="mp-btn" onClick={() => focus('')}>Show all communities</button>}
     </div>
-    <p className="mp-muted">Circle size shows synthetic population. The optional basemap loads tiles from OpenStreetMap.
+    <p className="mp-muted">Circle size shows synthetic population. The basemap loads tiles from OpenStreetMap, and switches to a plain grid if it can't load. The places are invented.
       {metric === 'positivity' && ' This map divides positives by valid first results. Surveillance includes unresolved tests in its default denominator.'}</p>
     <div className="mp-layout">
       <div className="mp-mapcard">
