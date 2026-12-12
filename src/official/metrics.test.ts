@@ -7,7 +7,8 @@ import type { Dataset, Test } from './model'
 const testRow = (patch: Partial<Test> = {}): Test => ({
   date: '2024-03-31', visitDate: '2024-03-31', site: 'C001', method: 'PoCT', first: 'positive', repeat: null,
   culture: null, sent: false, hours: 0.7, treatment: 'yes', days: 0, deviation: false,
-  runs: 1, invalid: 0, indeterminate: 0, aborted: 0, links: 0, ...patch,
+  runs: 1, invalid: 0, indeterminate: 0, aborted: 0, links: 0,
+  referral: 'unknown', completion: 'unknown', hasOutcomeComment: false, ...patch,
 })
 
 describe('Overview clinical measures', () => {

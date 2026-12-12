@@ -114,7 +114,8 @@ export interface WeekFlag {
   history: number
 }
 
-export function weeksToCheck(data: Dataset, scope: Scope, rule: WeeklyRule): WeekFlag[] {
+export function weeksToCheck(data: Dataset, scope: Scope, rule: WeeklyRule,
+  coverageEnd: 'lastVisit' | 'periodEnd' = 'lastVisit'): WeekFlag[] {
   const start = scope.from && scope.from > data.start ? scope.from : data.start
   const end = scope.to && scope.to < data.end ? scope.to : data.end
   const sites = sitesForScope(data.sites, scope)
@@ -122,7 +123,7 @@ export function weeksToCheck(data: Dataset, scope: Scope, rule: WeeklyRule): Wee
   const span = new Map<string, { from: string; to: string }>()
   for (const test of data.tests) {
     const weeks = siteWeeks.get(test.site)
-    if (!weeks) continue
+    if (!weeks || test.visitDate > end || test.date > end) continue
     const t = test.visitDate
     const coverage = span.get(test.site) ?? { from: t, to: t }
     if (coverage.from > t) coverage.from = t
@@ -143,7 +144,9 @@ export function weeksToCheck(data: Dataset, scope: Scope, rule: WeeklyRule): Wee
     if (!coverage) continue
     for (let week = firstWeek; week <= end; week = shift(week, 7)) {
       const last = shift(week, 6)
-      if (week < coverage.from || last > end || last > coverage.to) continue
+      // A reporting check at the period boundary cannot require a later visit
+      // to confirm that a clinic was still reporting.
+      if (week < coverage.from || last > end || (coverageEnd === 'lastVisit' && last > coverage.to)) continue
       const counts = weeks.get(week) ?? blankTotals()
       const base = { site, week, start: week, end: last, history: 0, active: 0 }
       const flag = (kind: FlagType, observed: number, denominator: number) => {
@@ -169,5 +172,17 @@ export function weeksToCheck(data: Dataset, scope: Scope, rule: WeeklyRule): Wee
       }
     }
   }
-  return result.sort((a, b) => b.week.localeCompare(a.week) || a.site.name.localeCompare(b.site.name))
+  return result.sort((a, b) => b.week.localeCompare(a.week) || a.site.id.localeCompare(b.site.id))
+}
+
+// Keep the latest qualifying pair from each continuous run of silent weeks.
+// Silver's raw windows remain available for auditing the threshold calculation.
+export function distinctChecks(windows: WeekFlag[]) {
+  const newer = new Map<string, string>()
+  return windows.filter(flag => {
+    if (flag.kind !== 'Reporting gap') return true
+    const nextStart = newer.get(flag.site.id)
+    newer.set(flag.site.id, flag.start)
+    return !nextStart || shift(flag.end, 1) < nextStart
+  })
 }

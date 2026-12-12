@@ -260,6 +260,7 @@ id_ed25519*
 /public/generated/
 /test-results/
 /StrepLink*Codex*.md
+/docs/StrepLink_Gold_Codex.md
 /StrepLink*Prompt*.md
 /strep-a-synthetic*.zip
 /migrate_streplink.py

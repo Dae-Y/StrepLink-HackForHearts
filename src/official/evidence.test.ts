@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest'
-import { approveText, canCopy, fraction, reconcile, type EvidenceContext } from './evidence'
+import { describe, expect, it, vi } from 'vitest'
+import { approveText, canCopy, copyApprovedSelection, fraction, reconcile, type EvidenceContext } from './evidence'
 import type { Test } from './model'
 
 const base:Test = {
   date:'2025-01-01',visitDate:'2025-01-01',site:'C001',method:'PoCT',first:'positive',repeat:null,
   culture:'positive',sent:true,hours:1,treatment:'yes',days:0,deviation:false,runs:1,invalid:0,indeterminate:0,aborted:0,links:0,
+  referral:'unknown',completion:'unknown',hasOutcomeComment:false,
 }
 describe('aggregate evidence',()=>{
   it('separates repeat recovery, absent cultures, discordance and excluded laboratory tests',()=>{
@@ -33,6 +34,17 @@ describe('aggregate approval',()=>{
   const context:EvidenceContext = {data:'source-1',scope:{site:'',region:'',from:base.date,to:base.date,method:'all'},rule:'Comparison',mode:'all'}
   const text='Verify the aggregate comparison.'
   const approved=approveText(context,text,'2026-12-12T02:00:00Z')
+  it('prevents native clipboard actions from exporting an unapproved or stale coordinator draft', () => {
+    const event = { preventDefault: vi.fn(), clipboardData: { setData: vi.fn() } }
+    expect(copyApprovedSelection(event, null, context, text)).toBe(false)
+    expect(copyApprovedSelection(event, approved, context, 'Changed.')).toBe(false)
+    expect(copyApprovedSelection(event, approved, { ...context, mode: 'final' }, text)).toBe(false)
+    expect(event.preventDefault).toHaveBeenCalledTimes(3)
+    expect(event.clipboardData.setData).not.toHaveBeenCalled()
+    expect(copyApprovedSelection(event, approved, context, text)).toBe(true)
+    expect(event.preventDefault).toHaveBeenCalledTimes(4)
+    expect(event.clipboardData.setData).toHaveBeenCalledExactlyOnceWith('text/plain', text)
+  })
   it('requires an explicit approval for the precise aggregate message',()=>{
     expect(canCopy(null,context,text)).toBe(false)
     expect(canCopy(approved,context,text)).toBe(true)

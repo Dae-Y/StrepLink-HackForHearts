@@ -7,7 +7,8 @@ const site: Site = { id: 'A', name: 'Alpha', regionId: 'R', regionName: 'Trial r
 const test = (date: string, patch: Partial<Test> = {}): Test => ({
   date, visitDate: date, site: 'A', method: 'PoCT', first: 'positive', repeat: null, culture: null,
   sent: false, hours: 1, treatment: 'yes', days: 0, deviation: false, runs: 1,
-  invalid: 0, indeterminate: 0, aborted: 0, links: 0, ...patch,
+  invalid: 0, indeterminate: 0, aborted: 0, links: 0,
+  referral: 'unknown', completion: 'unknown', hasOutcomeComment: false, ...patch,
 })
 const dataset = (tests: Test[], sites: Site[] = [site]): Dataset => ({
   sites, tests, start: '2023-01-01', end: '2025-12-15', fingerprint: 'test',
