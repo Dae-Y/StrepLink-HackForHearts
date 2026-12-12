@@ -1,0 +1,37 @@
+# StrepLink · Hack for Hearts 2026
+
+**Synthetic data · Research use only**
+
+StrepLink helps a clinic manager follow Strep A testing through to documented treatment, check which results count and prepare a data-quality handover with a research coordinator. [Project repository](../) · [Setup and methodology](../README.md)
+
+## 30-second Bronze demo
+
+On Overview, select **WA Region B (R07)**. Leave all communities and test methods selected. Open **Date range**, choose **Last two complete months**, then **Apply dates**. The bundled source ends on 15 December 2025, so this selects October and November.
+
+> Testing rose from 15 to 29 and positive first results rose from 7 to 14. Positivity moved from 46.7% to 48.3%, so the higher count alone cannot tell us whether community infections increased. The median delay to treatment was zero days in both months, with same-day treatment recorded for 4 of 7 positive visits in October and 12 of 14 in November.
+
+Point to November on any chart or use **Month in focus**. All three measures follow that month. **View series data** shows both months and their denominators. Select **Clear all** to return to 11,509 tests.
+
+## Two-minute laptop demo
+
+Start the app with `npm ci` and `npm run dev`, then open [the local Overview](http://127.0.0.1:5173/) with the full dataset selected.
+
+| Time | Show the judges |
+| --- | --- |
+| **0:00–0:25** | On **Overview**, point to 11,509 tests and focus a month across all three charts. The full-period median delay was 0 days among 4,285 treated first-positive visits with a known delay. Same-day treatment was recorded for 2,327 of all 4,780 first-positive visits. |
+| **0:25–0:55** | Select **Impact**. Five clinics started PoCT in December 2024 and five trial clinics had no rollout date. Documented same-day treatment went from 48/185 to 125/188 at rollout clinics and from 63/211 to 71/216 at controls. The difference between these changes is +37.53 percentage points. This describes the synthetic cohort. Testing uptake and case mix may also have changed. |
+| **0:55–1:25** | Return to **Overview → Check the numbers**. Switch PoCT positivity from **All first tests** (2,419/5,922), through **Valid first results** (2,419/5,644), to **Valid final results** (2,524/5,892). Show how 248 of the 278 unresolved first tests recovered after repeat. |
+| **1:25–1:45** | In the same evidence drawer, inspect culture reconciliation. Of 1,803 comparable pairs, 57 differed. Expand **Source columns and exclusions**. The 4,089 samples marked **Not sent** do not enter the comparison. A coordinator would check the source records before interpreting a difference. |
+| **1:45–2:00** | Select **Handover**, edit the aggregate summary and choose **Approve handover → Copy handover**. Open **Local approval history** to show the recorded time and scope. The coordinator controls when the summary is ready for copying and sharing. |
+
+For questions about reporting reliability, open **Data quality** and inspect a community’s flagged week. The drawer shows the dates, rule, observed count and the baseline or threshold used for that check.
+
+## Evidence behind the demo
+
+The dashboard uses clinic location from the visit, one count per test, grouped analyser runs and documented treatment records. An eligible ARF link requires a recorded preceding visit and onset 14–42 days later. An undocumented register cutoff limits interpretation to observed links. Patient demographics, raw messages and free text are excluded from the analytical extract. No clinical effectiveness or staff time savings have been measured.
+
+Credit **Hack for Hearts synthetic dataset, Interfuze**. All source communities, clinics and records are fictional. The dashboard derives a trial-site extract and aggregate metrics from the original files. [Dataset guide](../data/README.md) · [CC BY-NC 4.0 dataset licence](../data/LICENSE)
+
+## Verification
+
+Run `npm run test:data`, `npm test`, `npm run typecheck` and `npm run build` from the repository root. The supplied dataset matched all 43 reference checks. The desktop (1366 × 768) and narrow-screen (390 px) Chromium checks covered filters, the fixed cohort comparison, denominator changes, handover approval and clipboard copying. The separate training workflow was exercised through import, update and reset. [Quick start and test commands](../README.md)
