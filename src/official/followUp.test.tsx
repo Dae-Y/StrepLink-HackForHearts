@@ -107,7 +107,7 @@ describe('shift handover approval and copying', () => {
     const changed: FollowUpContext[] = [
       { ...context, data: 'new release' }, { ...context, reviewer: 'Clinic manager' },
       { ...context, figures: reconcileFollowUp([{ ...visit, hasOutcomeComment: true }]) },
-      ...Object.entries({ site: 'C', region: 'R', from: '2024-02-02', to: '2024-02-28', method: 'PoCT' })
+      ...Object.entries({ jurisdiction: 'WA', site: 'C', region: 'R', from: '2024-02-02', to: '2024-02-28', method: 'PoCT' })
         .map(([key, value]) => ({ ...context, scope: { ...scope, [key]: value } })),
     ]
     for (const change of changed) await expect(copyApprovedText(signed, change, text, null)).rejects.toThrow(/Approve/)

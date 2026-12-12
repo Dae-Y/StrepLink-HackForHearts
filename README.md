@@ -15,6 +15,16 @@ npm run dev
 
 Open [the local dashboard](http://127.0.0.1:5173/). Startup prepares the data locally. After installation, the dashboard works offline. To preview a production build, run `npm run build`, then `npm run preview`.
 
+## Start with Surveillance
+
+On a fresh visit, Surveillance opens on Western Australia, the last two complete calendar months and all test methods. Choose a region on the map or use **View as list**. The map keeps the WA regions in view while the summary, trends and reporting checks follow your selection. **All trial sites** keeps the dates and method. **Clear all** restores the full national extract.
+
+Use **Apply filters** to confirm field edits. Selecting a region directly discards pending edits and uses the applied dates and method. Applied choices are restored in the same tab for this extract. Explicit URL parameters take priority, for example `/?region=R07&from=2025-10-01&to=2025-11-30&method=all`. Use `jurisdiction=all` for national coverage or `site=C028` for a community.
+
+Under **Changes to review**, select **Review evidence** to inspect the weekly counts. Choose **Include gap in report**, select a reviewer and add local context. **Approve report** unlocks copying. This local template uses aggregate figures only. A gap can reflect service or reporting changes. It cannot establish infection levels.
+
+**Review** opens Overview, Data quality and Impact. Surveillance, Overview, Data quality, Follow-up and Reports share the area, dates and test method. Moving chart focus leaves those filters alone. Impact uses fixed comparison cohorts.
+
 ## What to explore
 
 | Challenge level | Workflow |
@@ -28,6 +38,7 @@ The separate [training workspace](http://127.0.0.1:5173/training) offers an eigh
 ## Methods and limits
 
 - **Test grain and dates.** Count each test once by clinic location and collection date. Group repeats and ARF links before joining. Coverage runs from 1 January 2023 to 15 December 2025. The last month is partial, and gaps can reflect service or reporting changes.
+- **Reporting gaps.** Check two consecutive complete Monday–Sunday weeks without recorded tests across both methods. The preceding eight weeks must have at least eight tests across at least four active weeks. This baseline can precede the selected dates but must start on or after the first observed clinic visit. Only visits and samples recorded through the selected end date count. A subsequent visit is unnecessary. Each continuous gap appears once at its latest qualifying pair of weeks, with ties ordered by site code. These checks use visit dates. Other surveillance measures use sample collection dates.
 - **Follow-up.** All 11,509 tested visits enter the review. Of 3,885 known referrals, 2,699 were marked complete and 1,186 incomplete. Completion uses all known referrals, including those with unknown outcomes. Treatment requires an explicit “Yes”. The extract contains only a flag for the presence of an outcome comment. No follow-up due dates are supplied.
 - **Positivity.** Divide exact first detections by all selected tests, including unresolved results. Valid-final PoCT uses the repeat result when available. Culture is assessed separately.
 - **Treatment.** Of 4,780 first-positive visits, 4,285 had documented treatment and a known delay from the visit. Their median delay was 0 days. The other 495 were recorded as untreated. The same-day proportion uses all first positives, giving 2,327/4,780 (48.7%). Swab to result measures a separate interval in hours.
@@ -35,11 +46,13 @@ The separate [training workspace](http://127.0.0.1:5173/training) offers an eigh
 
 ## Human approval and data governance
 
-A coordinator checks test evidence before approving a data-quality handover. For a shift handover, a clinic manager or shift lead reviews locked figures and edits the administrative note. Changes to the source, scope, figures, role or note require fresh approval. The official workspace records the approved summary, role and time on the device. Approval covers the summary only. Clinic staff feedback is needed to validate the proposed workflow and any time savings.
+A coordinator checks test evidence before approving a data-quality handover. For a shift handover, a clinic manager or shift lead reviews locked figures and edits the administrative note. Changes to the source, scope, figures, role or note require fresh approval. Surveillance reports and shift handovers have separate local approval histories with the approved summary, role and time. Selecting another gap starts a new report draft. Approval covers the summary only. Clinic staff feedback is needed to validate the proposed workflow and any time savings.
 
 **Indigenous Data Sovereignty.** Communities and outcomes in this dataset are fictional. For real Aboriginal or Torres Strait Islander community data, the relevant communities must determine who can access it, how it is interpreted and whether findings can be shared. Synthetic comparisons cannot support clinical decisions or rankings of real communities.
 
 ## Data, licensing and AI use
+
+The [Natural Earth 1:10m Admin 1 outline](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-1-states-provinces/) is a simplified WA mainland vector, version 5.1.1, [public domain](https://www.naturalearthdata.com/about/terms-of-use/). Markers are illustrative navigation controls for synthetic regions. They do not locate clinics or delineate administrative boundaries.
 
 **Hack for Hearts synthetic dataset, Interfuze**, licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The original files are supplied intact. Preparation selects trial sites, joins records, normalises results and omits individual and instrument identifiers from the browser extract. [Dataset guide](data/README.md) · [Data dictionary](data/data_dictionary.csv) · [Dataset licence](data/LICENSE)
 
@@ -56,4 +69,4 @@ npm run typecheck
 npm run build
 ```
 
-Tests cover source schemas and joins, denominators, dates, cohorts, missing values, approvals and training workflows. Data preparation writes a source manifest and 51 reference checks to `public/generated/`. These include the original 43 checks, seven follow-up scopes and the completion-only denominator check. [Demonstration and verification notes](docs/HANDIN.md)
+Tests cover source schemas and joins, denominators, dates, cohorts, missing values, reporting gaps, surveillance reports, approvals and training workflows. Data preparation writes a source manifest and 51 reference checks to `public/generated/`. These include the original 43 checks, seven follow-up scopes and the completion-only denominator check. [Demonstration and verification notes](docs/HANDIN.md)

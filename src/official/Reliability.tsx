@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { ArrowRight, ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react'
 import type { Dataset, Test } from './model'
 import { dateLabel, type Scope } from './scope'
-import { exceptionTotals, weeksToCheck, type WeekFlag, type WeeklyRule } from './silver'
+import { distinctChecks, exceptionTotals, weeksToCheck, type WeekFlag, type WeeklyRule } from './silver'
 import './silver.css'
 
 const int = (n: number) => n.toLocaleString('en-AU')
@@ -31,7 +31,7 @@ export default function Reliability({ data, scope, tests, onInspect }: {
   const [kind, setKind] = useState('All checks')
   const [page, setPage] = useState(0)
   const totals = useMemo(() => exceptionTotals(tests), [tests])
-  const flags = useMemo(() => weeksToCheck(data, scope, { minimum, percent }), [data, scope, minimum, percent])
+  const flags = useMemo(() => distinctChecks(weeksToCheck(data, scope, { minimum, percent }, 'periodEnd')), [data, scope, minimum, percent])
   const filtered = flags.filter(f => kind === 'All checks' || f.kind === kind)
   const pageSize = 8, pages = Math.ceil(filtered.length / pageSize)
   const current = Math.max(0, Math.min(page, pages - 1))
@@ -59,7 +59,7 @@ export default function Reliability({ data, scope, tests, onInspect }: {
       <details className="sv-details sv-rules"><summary><SlidersHorizontal size={15}/> How weekly rules work</summary>
         <p><b>Reporting gap.</b> Check a pair of empty weeks only when the preceding eight complete weeks contain at least eight tests across at least four active weeks. Expected volume is the community’s own eight-week mean. Reporting delays or service changes can produce gaps. The population figure is the synthetic population served.</p>
         <p><b>Exception thresholds.</b> A week qualifies when invalid, indeterminate and aborted runs together reach the selected share of PoCT runs, or when collection deviations reach that share of tests. Each denominator must meet the selected minimum.</p>
-        <p>Checks exclude partial weeks and weeks outside each community’s observed visit span. Historical weeks may precede the selected period. A change in service coverage can still affect interpretation.</p>
+        <p>Checks use complete weeks through the selected end date. History starts with the first observed clinic visit and may precede the selection. Each continuous gap appears once, at its latest qualifying pair of weeks.</p>
       </details>
       {scope.method !== 'all' && <p className="sv-note">Reporting-gap checks require both test methods. Method-specific views show exception threshold alerts.</p>}
       {filtered.length > 0 ? <>

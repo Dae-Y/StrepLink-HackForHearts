@@ -20,7 +20,7 @@ REFERENCE_SHA = '33bcd6500f317588bf2c1e98bb2a964fa1b4b4957320ff3757b4e5b11f4cdc8
 # SHA-256 of the filename-to-digest mapping for the ten inputs read from that release.
 REFERENCE_INPUT_FINGERPRINT = 'a116c00dec42282561c66149df122a6debe2f1154d3517b41a8c04b7b3be6e71'
 SCHEMAS = {
-    'regions': 'region_id health_region',
+    'regions': 'region_id jurisdiction health_region',
     'communities': 'community_id community_name clinic_name region_id in_gas_trial poct_start_date population',
     'gas_visits': 'visit_id community_id visit_date eligible_for_poct_trial',
     'gas_tests': 'test_id visit_id test_type sample_collection_date collected_according_to_protocol result_1 result_2_if_repeat result_turnaround_hours sample_sent_to_lab lab_culture_result',
@@ -215,6 +215,7 @@ def prepare(tables, fingerprint):
         region = linked(regions, r['region_id'], 'communities.region_id')
         if yes(r['in_gas_trial'], 'in_gas_trial'):
             sites[k] = {'id': k, 'name': r['community_name'], 'regionId': r['region_id'], 'regionName': region['health_region'],
+                        'jurisdiction': region['jurisdiction'],
                         'rollout': calendar(r['poct_start_date']) if r['poct_start_date'] else None,
                         'population': number(r['population'], 'population', True)}
 

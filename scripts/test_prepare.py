@@ -12,7 +12,7 @@ import prepare
 
 def small_source():
     return {
-        'regions': [{'region_id': '01', 'health_region': 'Region A'}],
+        'regions': [{'region_id': '01', 'jurisdiction': 'WA', 'health_region': 'Region A'}],
         'communities': [{'community_id': '001', 'community_name': 'Clinic community', 'clinic_name': 'Clinic A',
                          'region_id': '01', 'in_gas_trial': 'Yes', 'poct_start_date': '', 'population': ''}],
         'gas_visits': [{'visit_id': '0001', 'community_id': '001', 'visit_date': '2024-02-01', 'eligible_for_poct_trial': 'Yes'},
@@ -35,6 +35,12 @@ class PreparationTests(unittest.TestCase):
 
     def prepared(self):
         return prepare.prepare(self.tables, 'test-source')
+
+    def test_trial_geography_uses_region_jurisdiction_without_coordinates(self):
+        payload, _ = self.prepared()
+        self.assertEqual(payload['sites'][0]['jurisdiction'], 'WA')
+        self.assertEqual(payload['sites'][0]['regionId'], '01')
+        self.assertEqual(payload['rows'][0].site, '001')
 
     def test_official_regression_fields(self):
         with tempfile.TemporaryDirectory() as tmp:

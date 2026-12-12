@@ -49,16 +49,24 @@ export interface FollowUpContext extends ReviewScope {
   reviewer: ReviewerRole | ''
   figures: FollowUpCounts
 }
-export type ReviewContext = EvidenceContext | FollowUpContext
+export interface SurveillanceContext extends ReviewScope {
+  kind: 'surveillance'
+  reviewer: ReviewerRole | ''
+  figures: { tested: number; gap: string; facts: string }
+}
+export type ReviewContext = EvidenceContext | FollowUpContext | SurveillanceContext
 export function reviewKey(context: ReviewContext): string {
   const {scope:s} = context
   const review = 'kind' in context ? [context.kind, context.reviewer, context.figures] : [context.mode]
-  return JSON.stringify([context.data,s.region,s.site,s.from,s.to,s.method,...review,context.rule])
+  return JSON.stringify([context.data,s.jurisdiction ?? '',s.region,s.site,s.from,s.to,s.method,...review,context.rule])
 }
 type ApprovedDraft = {key:string; text:string; at:string}
+export function hasReviewEvidence(context: FollowUpContext | SurveillanceContext) {
+  return context.figures.tested > 0 || (context.kind === 'surveillance' && Boolean(context.figures.gap))
+}
 export function approveText(context: ReviewContext,text:string,at:string): ApprovedDraft {
   if ('kind' in context) {
-    if (!context.figures.tested) throw new Error('No tested visits in this scope.')
+    if (!hasReviewEvidence(context)) throw new Error('No tested visits in this scope.')
     if (!context.reviewer || !reviewerRoles.includes(context.reviewer)) throw new Error('Select a reviewer role before approval.')
   }
   if (!text.trim()) throw new Error('Enter the aggregate handover before approval.')

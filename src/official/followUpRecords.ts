@@ -49,7 +49,7 @@ export function followUpWarnings(counts: FollowUpCounts, scope: Scope): string[]
   return warnings
 }
 
-export function followUpDraft(c: FollowUpCounts, selection: string, warnings: string[]) {
+export function followUpDraft(c: FollowUpCounts, selection: string | null, warnings: string[]) {
   if (!c.tested) return null
   const tested = `${n(c.tested)} tested ${c.tested === 1 ? 'visit' : 'visits'}`
   const status = c.referred ? [
@@ -72,7 +72,7 @@ export function followUpDraft(c: FollowUpCounts, selection: string, warnings: st
   if (c.unknownOutcome || c.statusUnknown || c.dataConflict) checks.push('Verify the unknown or conflicting statuses against the source records.')
   if (!checks.length) checks.push('Include the recorded referral statuses in the shift handover.')
   return {
-    facts: [`Synthetic shift handover · ${selection}`, status.join(' '), evidence.join(' '), warnings.join(' ')].filter(Boolean).join('\n\n'),
+    facts: [selection && `Synthetic shift handover · ${selection}`, status.join(' '), evidence.join(' '), warnings.join(' ')].filter(Boolean).join('\n\n'),
     note: checks.join(' '),
   }
 }

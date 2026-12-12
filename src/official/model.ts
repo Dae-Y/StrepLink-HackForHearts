@@ -5,6 +5,7 @@ export type FollowUpStatus = 'unknown' | 'no' | 'yes' | 'conflict'
 export interface Site {
   id: string
   name: string
+  jurisdiction?: string
   regionId: string
   regionName: string
   rollout: string | null
@@ -63,7 +64,8 @@ export function decodeDataset(input: unknown): Dataset {
   if ((!legacy && input.schema !== 2) || !Array.isArray(input.sites) || !Array.isArray(input.rows) || typeof input.fingerprint !== 'string') return invalid()
   const sites = input.sites.map((s: unknown): Site => {
     if (!isObject(s) || typeof s.id !== 'string' || typeof s.name !== 'string' || typeof s.regionId !== 'string' || typeof s.regionName !== 'string') return invalid()
-    return { id: s.id, name: s.name, regionId: s.regionId, regionName: s.regionName,
+    if (s.jurisdiction !== undefined && typeof s.jurisdiction !== 'string') return invalid()
+    return { id: s.id, name: s.name, jurisdiction: s.jurisdiction, regionId: s.regionId, regionName: s.regionName,
       rollout: s.rollout === null ? null : dateValue(s.rollout), population: s.population === null ? null : count(s.population) }
   })
   const siteIds = new Set(sites.map(s => s.id))

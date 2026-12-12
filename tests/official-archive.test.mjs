@@ -1,4 +1,6 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -6,7 +8,12 @@ import { join } from 'node:path'
 import { decodeDataset } from '../src/official/model'
 import { clinicalBins, numberText, percentText, summarise } from '../src/official/metrics'
 import { clinicBriefing } from '../src/official/briefing'
-import { fullScope, inScope, scopeLabel } from '../src/official/scope'
+import { fullScope, inScope, lastTwoCompleteMonths, scopeLabel, selectArea, sitesForScope } from '../src/official/scope'
+import { gapKey, gapWeeks, latestComparison, regionalActivity, surveillanceDraft, surveillanceSnapshot } from '../src/official/surveillanceRecords'
+import { initialSurveillanceScope, rememberScope } from '../src/official/surveillanceScope'
+import { Workspace } from '../src/official/Dashboard'
+import RegionMap, { RegionList } from '../src/official/RegionMap'
+import { WA_PATH } from '../src/official/waGeometry'
 import { exceptionTotals, impactComparison } from '../src/official/silver'
 import { fraction, reconcile } from '../src/official/evidence'
 import { followUpDraft, followUpWarnings, reconcileFollowUp } from '../src/official/followUpRecords'
@@ -54,6 +61,189 @@ describe('official synthetic release through the frontend calculations', () => {
   it('excludes non-referrals from the 8,810 visits with completion marked No', () => {
     expect(data.tests.filter(t => t.completion === 'no')).toHaveLength(8810)
     expect(reconcileFollowUp(data.tests).incomplete).toBe(1186)
+  })
+
+  describe('surveillance on the prepared release', () => {
+    afterEach(() => vi.unstubAllGlobals())
+    function snapshot(filters = {}) {
+      const scope = { ...fullScope(data), ...lastTwoCompleteMonths(data), ...filters }
+      return surveillanceSnapshot(data, scope, inScope(data, scope))
+    }
+
+    it('mounts the WA vector with working controls before changes and trends on the normal Workspace entry', () => {
+      const html = renderToStaticMarkup(createElement(Workspace, { data }))
+      expect(html).toMatch(/class="official sl-surv"[\s\S]+Strep A surveillance[\s\S]+1 Oct – 30 Nov 2025/)
+      expect(html).toMatch(/class="sl-board"><section class="sl-filters"[\s\S]+<\/section><section class="sl-summary"[\s\S]+<\/section><section class="sl-map"/)
+      expect(html).toContain(WA_PATH)
+      expect(html.indexOf(WA_PATH)).toBeLessThan(html.indexOf('class="sl-check"'))
+      expect(html.indexOf('class="sl-check"')).toBeLessThan(html.indexOf('class="sl-trends"'))
+      for (const label of ['WA summary', '10 trial sites', '62/117 first results', '44/62 first-positive visits',
+        '36/53 known referrals', 'Review evidence', 'View as list', 'View all changes', 'Illustrative markers · Synthetic regions',
+        'No tests recorded at Mangrove Station for two weeks.', '17 Nov – 30 Nov 2025', 'Apply filters', 'All trial sites']) {
+        expect(html).toContain(label)
+      }
+      expect(html.match(/class="sl-callout"/g)).toHaveLength(3)
+      expect(html.match(/data-zero="true"/g)).toHaveLength(3)
+      expect(html).not.toMatch(/watch-measures|of-filters|STREP A TESTING PROGRAM|watch-grid|of-header|NaN|Infinity/)
+    })
+
+    it.each([
+      ['National', {}, [602,263,170,152,216,64]],
+      ['WA', {jurisdiction:'WA'}, [117,62,44,36,53,17]],
+      ['R06', {jurisdiction:'WA',region:'R06'}, [52,28,19,12,19,7]],
+      ['R07', {jurisdiction:'WA',region:'R07'}, [44,21,16,15,21,6]],
+      ['R08', {jurisdiction:'WA',region:'R08'}, [21,13,9,9,13,4]],
+      ['C028', {jurisdiction:'WA',region:'R08',site:'C028'}, [12,6,4,5,7,2]],
+      ['Full national extract', {from:'2023-01-01',to:'2025-12-15'}, [11509,4780,2327,2699,3885,1186]],
+    ])('uses collection-date and Gold denominators for %s', (_label, filters, expected) => {
+      const { totals: s, followUp: f } = snapshot(filters)
+      expect([s.total,s.firstPositive,s.sameDay,f.complete,f.referred,f.incomplete]).toEqual(expected)
+    })
+
+    it('shares region codes, markers, list totals and applied filters while retaining WA context', () => {
+      const wa = initialSurveillanceScope(data)
+      expect(wa).toEqual({ ...fullScope(data), ...lastTwoCompleteMonths(data), jurisdiction:'WA' })
+      const regions = regionalActivity(data, wa)
+      expect(regions.map(r => [r.id,r.tests,r.sites,r.check])).toEqual([
+        ['R06',52,4,false], ['R07',44,3,false], ['R08',21,3,true],
+      ])
+      expect(regions.reduce((total,r) => total + r.tests,0)).toBe(inScope(data, wa).length)
+      expect(sitesForScope(data.sites, wa)).toHaveLength(10)
+      const site = selectArea(data.sites, wa, 'site', 'C028')
+      expect(site.region).toBe('R08')
+      const region = selectArea(data.sites, site, 'region', 'R07')
+      expect(region).toEqual({ ...wa, region:'R07', site:'' })
+      expect(regionalActivity(data, region)).toEqual(regions)
+      expect(regionalActivity(data, site)).toEqual(regions)
+      expect(selectArea(data.sites, site, 'jurisdiction', 'WA')).toEqual(wa)
+      const all = selectArea(data.sites, region, 'jurisdiction', '')
+      expect(inScope(data, all)).toHaveLength(602)
+      expect(selectArea(data.sites, { ...region, method:'PoCT' }, 'jurisdiction', '')).toEqual({ ...all, method:'PoCT' })
+      const map = renderToStaticMarkup(createElement(RegionMap, {data, scope:region, phone:false, apply:vi.fn()}))
+      const phone = renderToStaticMarkup(createElement(RegionMap, {data, scope:region, phone:true, apply:vi.fn()}))
+      const list = renderToStaticMarkup(createElement(RegionList, {regions, selected:region.region, select:vi.fn()}))
+      for (const html of [map,phone,list]) {
+        expect(html).toMatch(/aria-label="WA Region B \(R07\), 44 tests, 3 trial sites" aria-pressed="true"/)
+        expect(html).toContain('WA Region C (R08), 21 tests, 3 trial sites, reporting check')
+      }
+      expect(phone.match(/class="sl-letter"/g)).toHaveLength(3)
+      expect(phone).not.toContain('sl-callout')
+      expect(map).toContain('WA regions')
+      const national = renderToStaticMarkup(createElement(RegionMap, {data, scope:all, phone:false, apply:vi.fn()}))
+      expect(national).not.toContain(WA_PATH)
+      expect(national).toContain('Focus on WA')
+      expect(national).toContain('NT Region A')
+    })
+
+    it('restores explicit scope, prioritises deep links, and renders a recoverable empty selection', () => {
+      const saved = new Map()
+      const location = new URL('https://example.invalid/')
+      vi.stubGlobal('window', {location, sessionStorage:{ getItem:key=>saved.get(key), setItem:(key,value)=>saved.set(key,value) }})
+      const wa = initialSurveillanceScope(data)
+      const restored = { ...wa, jurisdiction:'NT', method:'PoCT', from:'2025-11-01' }
+      rememberScope(data, restored)
+      expect(initialSurveillanceScope(data)).toEqual(restored)
+      location.search = '?region=R07&method=Laboratory+culture'
+      const linked = initialSurveillanceScope(data)
+      expect(linked).toEqual({ ...wa, method:'Laboratory culture', region:'R07' })
+      const empty = renderToStaticMarkup(createElement(Workspace, {data}))
+      expect(empty).toContain('No tests recorded')
+      expect(empty).toContain('Check all methods')
+      expect(empty).not.toMatch(/>0%<|Review evidence|sl-legend-check/)
+      expect(inScope(data, { ...linked, method:'all' })).toHaveLength(44)
+      location.search = '?jurisdiction=all'
+      expect(inScope(data, initialSurveillanceScope(data))).toHaveLength(602)
+      location.search = '?community=C028'
+      expect(initialSurveillanceScope(data)).toEqual({ ...wa, region:'R08', site:'C028' })
+      location.search = ''
+      rememberScope(data, fullScope(data))
+      expect(initialSurveillanceScope(data)).toEqual(fullScope(data))
+      expect(initialSurveillanceScope({ ...data, fingerprint:'different' })).toEqual(wa)
+    })
+
+    it('keeps unanchored trial sites in the summary and region list without guessing a marker', () => {
+      const extra = { ...data.sites[0], id:'extra', regionId:'R99', jurisdiction:'WA', regionName:'Additional region' }
+      const added = { ...data, sites:[...data.sites, extra],
+        tests:[...data.tests, { ...data.tests.at(-1), site:extra.id, date:'2025-11-25', visitDate:'2025-11-25' }] }
+      const wa = initialSurveillanceScope(added)
+      const regions = regionalActivity(added, wa)
+      expect(inScope(added, wa)).toHaveLength(118)
+      const list = renderToStaticMarkup(createElement(RegionList, {regions, selected:'', select:vi.fn()}))
+      expect(list).toContain('Additional region (R99)')
+      const map = renderToStaticMarkup(createElement(RegionMap, {data:added, scope:wa, phone:false, apply:vi.fn()}))
+      expect(map).toContain('More regions in list')
+      expect(map.match(/class="sl-callout"/g)).toHaveLength(3)
+    })
+
+    it('counts continuous gaps once and needs no later records for the November evidence or approval facts', () => {
+      const wa = initialSurveillanceScope(data)
+      const source = { ...data, end:wa.to, tests:data.tests.filter(t => t.date <= wa.to) }
+      const view = snapshot(wa)
+      const cut = surveillanceSnapshot(source, wa, inScope(source, wa))
+      expect(view.events.map(gapKey)).toEqual(['C028/2025-11-17','C029/2025-10-13'])
+      expect(cut.events).toEqual(view.events)
+      const gap = view.events[0]
+      const evidence = cut.evidenceFor(gap)
+      expect(evidence).toEqual(view.evidenceFor(gap))
+      expect(evidence).toMatchObject({jurisdiction:33,region:2})
+      expect(evidence.weeks[0].from).toBe('2025-09-22')
+      expect(evidence.weeks.map(w=>w.count)).toEqual([2,4,2,0,2,2,2,2,0,0])
+      expect(surveillanceDraft(cut, gapKey(gap))).toEqual(surveillanceDraft(view, gapKey(gap)))
+      expect(surveillanceDraft(view, gapKey(gap)).facts).not.toMatch(/Dec 2025/)
+    })
+
+    it('preserves the selected denominator through Bronze, Silver and Gold', () => {
+      const view = snapshot({ region: 'R07' })
+      expect(view.totals).toMatchObject({ total: 44, firstPositive: 21, sameDay: 16, medianDays: 0 })
+      expect(view.quality).toMatchObject({ total: 44, labExcluded: 0 })
+      expect(view.followUp).toMatchObject({ tested: 44, referred: 21, complete: 15, incomplete: 6 })
+      expect(view.gaps).toHaveLength(0)
+      const report = surveillanceDraft(view, '')
+      for (const text of ['WA Region B', '1 Oct – 30 Nov 2025', '15 to 29', '7 to 14', '46.7%', '48.3%',
+        '16/21 (76.2%)', '15/21 (71.4%)', '6/6 had a blank outcome comment', 'No follow-up due dates']) {
+        expect(report.facts).toContain(text)
+      }
+      expect(report.note).toContain('check the referral statuses')
+      expect(surveillanceDraft(snapshot({ region: 'R07', method: 'Laboratory culture' }), '')).toBeNull()
+    })
+
+    it('reproduces Silver’s weekly baseline and deduplicates communities across overlapping gap windows', () => {
+      const view = snapshot({ region: 'R08' })
+      expect(view.gaps).toHaveLength(3)
+      expect(view.gapSites).toBe(2)
+      const gap = view.gaps[0]
+      expect(gap).toMatchObject({ site: { id: 'C028', name: 'Mangrove Station' }, start: '2025-11-17',
+        end: '2025-11-30', history: 16, active: 7, expected: 2, observed: 0 })
+      expect(gapWeeks(data, gap).map(week => week.count)).toEqual([2, 4, 2, 0, 2, 2, 2, 2, 0, 0])
+      expect(surveillanceDraft(view, gapKey(gap)).facts).toContain('16 tests across 7 active weeks')
+      expect(surveillanceDraft(view, '')?.facts).not.toContain('Mangrove Station')
+      expect(surveillanceDraft(snapshot({ region: 'R07' }), gapKey(gap))).toBeNull()
+    })
+
+    it('keeps partial weeks and method changes out of reporting gaps', () => {
+      const filters = { site: 'C028' }
+      expect(snapshot({ ...filters, to: '2025-11-29' }).gaps).toHaveLength(0)
+      for (const method of ['PoCT', 'Laboratory culture']) {
+        expect(snapshot({ ...filters, method }).gaps).toHaveLength(0)
+      }
+      const view = snapshot({ ...filters, from: '2025-11-17' })
+      expect(view.totals.total).toBe(0)
+      expect(surveillanceDraft(view, '')).toBeNull()
+      const report = surveillanceDraft(view, gapKey(view.gaps[0]))
+      expect(report.facts).toContain('infections')
+      expect(report.facts).not.toContain('%')
+      expect(report.note).toContain('Verify the reporting gap')
+    })
+
+    it('excludes partial December from the comparison without removing its tests from scope', () => {
+      const view = snapshot(fullScope(data))
+      expect(view.totals.total).toBe(11509)
+      expect(view.gaps).toHaveLength(216)
+      expect(view.quality).toMatchObject({ discordant: 57, comparable: 1803, finalValid: 5892 })
+      expect(view.exceptions.deviations).toBe(649)
+      expect(latestComparison(view.months)).toMatchObject({ previous: { from: '2025-10-01' }, current: { to: '2025-11-30' } })
+      expect(view.warnings).toContain('Partial month covers 1 Dec – 15 Dec 2025.')
+    })
   })
 
   it('generates the R07 shift handover with the selected clinic dates and method', () => {
