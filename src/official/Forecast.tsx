@@ -89,33 +89,7 @@ export default function Forecast({ initialId }: { initialId?: string }) {
   const num = (v: string, set: (n: number) => void) => ({ value: v, onChange: (ev: React.ChangeEvent<HTMLInputElement>) => set(Number(ev.target.value)) })
 
   return <div className="fc">
-    <div className="fc-banner"><b>Synthetic data.</b> The communities, counts and seasonal pattern are made up for the hackathon. This demonstrates a method and says nothing about real places. It is not for clinical or policy use.</div>
-
-    <section className="fc-card" aria-labelledby="fc-h-metrics">
-      <h2 id="fc-h-metrics">How well does it work?</h2>
-      <p className="fc-muted">Scored out-of-sample on the last 12 complete months ({monthLabel(meta.holdoutStart)} to {monthLabel(meta.lastComplete)}), one month ahead, {metrics.holdoutRows} community-months.</p>
-      <div className="fc-stats">
-        <div><b>{e.model.toFixed(2)}</b><span>Mean absolute error: model (positives per community-month)</span></div>
-        <div><b>{e.seasonal_rate.toFixed(2)}</b><span>Baseline: population × average rate for that calendar month</span></div>
-        <div><b>{e.last_month.toFixed(2)}</b><span>Baseline: repeat last month</span></div>
-        <div><b>{e.seasonal_naive.toFixed(2)}</b><span>Baseline: same month last year</span></div>
-        <div><b>{Math.round(metrics.cover80 * 100)}% / {Math.round(metrics.cover95 * 100)}%</b><span>Actual counts inside the 80% / 95% range</span></div>
-      </div>
-    </section>
-
-    
-
-    <section className="fc-card" aria-labelledby="fc-h-alerts">
-      <h2 id="fc-h-alerts">Communities outside their expected range</h2>
-      <p className="fc-muted">{monthLabel(meta.lastComplete)} (latest complete month): actual positives compared with the forecast made from earlier months. About {Math.round(D.communities.length * 0.05)} of {D.communities.length} communities would fall outside a 95% range by chance.</p>
-      {flagged.length ? <table><thead><tr><th>Community</th><th>Status</th><th className="n">Actual</th><th className="n">Expected</th><th className="n">95% range</th></tr></thead><tbody>
-        {flagged.map(f => { const b = f.backtest[meta.lastComplete]; return <tr key={f.id}>
-          <td><button className="fc-link" onClick={() => setId(f.id)}>{f.name}</button> <span className="fc-muted">{f.region}</span></td>
-          <td><span className="fc-tag">{f.flag === 'above' ? <><ArrowUp size={12}/> Above range</> : <><ArrowDown size={12}/> Below range</>}</span></td>
-          <td className="n">{f.counts[meta.lastComplete]}</td><td className="n">{f1(b.mu)}</td><td className="n">{range(b.lo95, b.hi95)}</td></tr> })}
-      </tbody></table> : <p>No community was outside its 95% range in the latest complete month.</p>}
-    </section>
-
+    <p className="fc-note">All numbers here are synthetic and made up for the hackathon. They show a method, not real places.</p>
     <section className="fc-card" aria-labelledby="fc-h-chart">
       <h2 id="fc-h-chart">Community forecast</h2>
       <div className="fc-row">
@@ -132,13 +106,31 @@ export default function Forecast({ initialId }: { initialId?: string }) {
         {rows.map(r => <tr key={r.m}><td>{shortMonth(r.m)}</td><td className="n">{r.v}</td><td className="n">{r.b ? f1(r.b.mu) : '–'}</td><td className="n">{r.b ? range(r.b.lo95, r.b.hi95) : '–'}</td></tr>)}
       </tbody></table></div></details>
     </section>
-
-    
-
+    <section className="fc-card" aria-labelledby="fc-h-alerts">
+      <h2 id="fc-h-alerts">Communities outside their expected range</h2>
+      <p className="fc-muted">{monthLabel(meta.lastComplete)} (latest complete month): actual positives compared with the forecast made from earlier months. About {Math.round(D.communities.length * 0.05)} of {D.communities.length} communities would fall outside a 95% range by chance.</p>
+      {flagged.length ? <table><thead><tr><th>Community</th><th>Status</th><th className="n">Actual</th><th className="n">Expected</th><th className="n">95% range</th></tr></thead><tbody>
+        {flagged.map(f => { const b = f.backtest[meta.lastComplete]; return <tr key={f.id}>
+          <td><button className="fc-link" onClick={() => setId(f.id)}>{f.name}</button> <span className="fc-muted">{f.region}</span></td>
+          <td><span className="fc-tag">{f.flag === 'above' ? <><ArrowUp size={12}/> Above range</> : <><ArrowDown size={12}/> Below range</>}</span></td>
+          <td className="n">{f.counts[meta.lastComplete]}</td><td className="n">{f1(b.mu)}</td><td className="n">{range(b.lo95, b.hi95)}</td></tr> })}
+      </tbody></table> : <p>No community was outside its 95% range in the latest complete month.</p>}
+    </section>
     <section className="fc-card" aria-labelledby="fc-h-season">
       <h2 id="fc-h-season">Learned seasonal pattern</h2>
       <p className="fc-muted">Expected activity by calendar month relative to the yearly average (1.0).</p>
       <Seasonal onTip={setTip}/>
+    </section>
+    <section className="fc-card" aria-labelledby="fc-h-metrics">
+      <h2 id="fc-h-metrics">How well does it work?</h2>
+      <p className="fc-muted">Scored out-of-sample on the last 12 complete months ({monthLabel(meta.holdoutStart)} to {monthLabel(meta.lastComplete)}), one month ahead, {metrics.holdoutRows} community-months.</p>
+      <div className="fc-stats">
+        <div><b>{e.model.toFixed(2)}</b><span>Mean absolute error: model (positives per community-month)</span></div>
+        <div><b>{e.seasonal_rate.toFixed(2)}</b><span>Baseline: population × average rate for that calendar month</span></div>
+        <div><b>{e.last_month.toFixed(2)}</b><span>Baseline: repeat last month</span></div>
+        <div><b>{e.seasonal_naive.toFixed(2)}</b><span>Baseline: same month last year</span></div>
+        <div><b>{Math.round(metrics.cover80 * 100)}% / {Math.round(metrics.cover95 * 100)}%</b><span>Actual counts inside the 80% / 95% range</span></div>
+      </div>
     </section>
 
     <details className="fc-card fc-more">

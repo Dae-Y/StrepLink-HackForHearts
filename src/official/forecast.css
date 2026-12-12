@@ -41,3 +41,4 @@
 .fc-tip { position: fixed; pointer-events: none; background: #fff; border: 1px solid var(--fc-line); padding: 6px 9px; border-radius: 6px; font-size: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, .18); z-index: 20; max-width: 240px; }
 .fc-more > summary { cursor: pointer; font-weight: 650; font-size: 15px; }
 .fc-more > .fc-card { margin-top: 12px; }
+.fc-note { margin: 0; background: #fff; border-left: 4px solid var(--fc-flag); border-radius: 4px; padding: 10px 12px; font-size: 13px; }

@@ -96,10 +96,15 @@ def main():
         if a['year'] == '2025':
             rows_2025 += 1
             met[a['met_80pct_target']] += 1
+    pairs = defaultdict(Counter)
+    for a in adherence:
+        if a['year'] == '2025':
+            pairs[patients[a['patient_id']]['region_id']][(int(a['doses_scheduled']), int(a['doses_given']))] += 1
     years = sorted({k[1] for k in by_region_year})
     pct = lambda g, s: round(100 * g / s, 1) if s else None
     region_rows = [{'id': r, 'name': regions[r]['health_region'], 'adherence2025': pct(*by_region_year[(r, 2025)]),
-                    'series': [pct(*by_region_year[(r, y)]) for y in years]}
+                    'series': [pct(*by_region_year[(r, y)]) for y in years],
+                    'pairs': [[sch, giv, n] for (sch, giv), n in sorted(pairs[r].items())]}
                    for r in sorted(regions) if (r, 2025) in by_region_year]
     all_g = sum(v[0] for k, v in by_region_year.items() if k[1] == 2025)
     all_s = sum(v[1] for k, v in by_region_year.items() if k[1] == 2025)
