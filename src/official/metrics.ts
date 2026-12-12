@@ -90,6 +90,18 @@ export type ChartBin = {
   values: Record<Method, Summary>
 }
 
+export function periodRanges(from: string, to: string, interval: Interval) {
+  const ranges: Pick<ChartBin, 'start' | 'from' | 'to' | 'partial'>[] = []
+  if (!from || !to || from > to) return ranges
+  for (let start = binStart(from, interval); start <= to; start = nextPeriod(start, interval)) {
+    const next = civil(nextPeriod(start, interval))
+    next.setUTCDate(next.getUTCDate() - 1)
+    const end = day(next)
+    ranges.push({ start, from: start < from ? from : start, to: end > to ? to : end, partial: start < from || end > to })
+  }
+  return ranges
+}
+
 export function clinicalBins(tests: Test[], from: string, to: string, interval: Interval, mode: PositivityMode): ChartBin[] {
   const result: ChartBin[] = []
   if (!from || !to || from > to) return result
@@ -101,14 +113,10 @@ export function clinicalBins(tests: Test[], from: string, to: string, interval: 
     group[test.method].push(test)
     groups.set(period, group)
   }
-  for (let start = binStart(from, interval); start <= to; start = nextPeriod(start, interval)) {
-    const next = civil(nextPeriod(start, interval))
-    next.setUTCDate(next.getUTCDate() - 1)
-    const end = day(next)
-    const group = groups.get(start) ?? { PoCT: [], 'Laboratory culture': [] }
+  for (const range of periodRanges(from, to, interval)) {
+    const group = groups.get(range.start) ?? { PoCT: [], 'Laboratory culture': [] }
     result.push({
-      start, from: start < from ? from : start, to: end > to ? to : end,
-      partial: start < from || end > to,
+      ...range,
       // Pool the observations before calculating a median or rate across methods.
       summary: summarise([...group.PoCT, ...group['Laboratory culture']]),
       values: { PoCT: summarise(group.PoCT, mode), 'Laboratory culture': summarise(group['Laboratory culture']) },

@@ -3,10 +3,11 @@ export async function copyText(text: string, field: HTMLTextAreaElement | null) 
     await navigator.clipboard.writeText(text)
     return
   } catch {
-    field?.focus()
-    field?.select()
-    if (!field || !document.execCommand('copy')) {
-      throw new Error('Clipboard access is unavailable. Use your keyboard to copy the selected draft.')
+    if (field?.isConnected && field.value === text) {
+      field.focus()
+      field.select()
+      if (document.execCommand?.('copy')) return
     }
+    throw new Error('Clipboard access is unavailable. Use manual copy for the approved draft.')
   }
 }
