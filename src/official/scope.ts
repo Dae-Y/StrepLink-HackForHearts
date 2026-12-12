@@ -42,7 +42,10 @@ export function lastTwoCompleteMonths(data: Pick<Dataset, 'start' | 'end'>) {
   return from >= data.start ? { from, to } : null
 }
 export function scopeLabel(data: Dataset, scope: Scope): string {
-  const sites = sitesForScope(data.sites, scope)
-  const place = scope.site ? sites[0]?.name : scope.region ? sites[0]?.regionName : 'All trial communities'
-  return [place || 'No matching communities', dateLabel(scope.from) + ' – ' + dateLabel(scope.to), scope.method === 'all' ? 'Both test methods' : scope.method].join(' · ')
+  const [site] = sitesForScope(data.sites, scope)
+  let place = 'All trial communities'
+  if (scope.site || scope.region) {
+    place = site ? `${site.regionName} (${site.regionId}) · ${scope.site ? site.name : 'All communities'}` : 'No matching communities'
+  }
+  return [place, dateRangeLabel(scope.from, scope.to), scope.method === 'all' ? 'Both test methods' : scope.method].join(' · ')
 }

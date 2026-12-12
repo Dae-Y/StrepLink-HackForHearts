@@ -128,3 +128,15 @@
   .of-overview-page .of-training { font-size: 11px; }
   .of-overview-page .of-header-right { gap: 7px; }
 }
+@media (min-width:761px) and (max-width:900px) {
+  .of-header { height:auto; flex-wrap:wrap; gap:5px 15px; padding-top:8px; }
+  .of-header nav { order:3; width:100%; }
+  .of-header nav button { min-height:44px; }
+}
+@media (max-width:760px) {
+  .of-header nav { height:44px; }
+  .of-header nav button { padding-inline:4px; gap:4px; min-width:0; }
+}
+@media (max-width:440px) {
+  .of-header nav button svg { display:none; }
+}

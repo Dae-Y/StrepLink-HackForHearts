@@ -12,6 +12,12 @@ On Overview, select **WA Region B (R07)**. Leave all communities and test method
 
 Point to November on any chart or use **Month in focus**. All three measures follow that month. **View series data** shows both months and their denominators. Select **Clear all** to return to 11,509 tests.
 
+## 30-second Gold demo
+
+1. On **Overview**, select **WA Region B (R07)** and apply **Last two complete months**. Choose **Review follow-up**. The handover covers all communities and both methods from 1 October to 30 November 2025.
+2. Of 44 tested visits, 21 had a referral, 15 were marked complete and 6 incomplete. Select **Marked incomplete**. All six had treatment recorded and a blank outcome comment. The extract supplies no follow-up due dates.
+3. Close the evidence, select **Shift lead** and choose **Prepare handover**. Edit the note, choose **Approve handover**, then **Copy handover**. **Local approval history** records the role, time and approved summary. Editing the note requires fresh approval.
+
 ## Two-minute laptop demo
 
 Start the app with `npm ci` and `npm run dev`, then open [the local Overview](http://127.0.0.1:5173/) with the full dataset selected.
@@ -34,4 +40,4 @@ Credit **Hack for Hearts synthetic dataset, Interfuze**. All source communities,
 
 ## Verification
 
-Run `npm run test:data`, `npm test`, `npm run typecheck` and `npm run build` from the repository root. The supplied dataset matched all 43 reference checks. The desktop (1366 × 768) and narrow-screen (390 px) Chromium checks covered filters, the fixed cohort comparison, denominator changes, handover approval and clipboard copying. The separate training workflow was exercised through import, update and reset. [Quick start and test commands](../README.md)
+Run `npm run test:data`, `npm test`, `npm run typecheck` and `npm run build` from the repository root. The supplied dataset matches all 51 reference checks. The follow-up tests also cover missing and duplicate records, stale approvals and manual copy. Earlier desktop (1366 × 768) and narrow-screen (390 px) Chromium checks covered the existing filters, cohort comparison, positivity denominators and coordinator handover. The separate training workflow was exercised through import, update and reset. [Quick start and test commands](../README.md)

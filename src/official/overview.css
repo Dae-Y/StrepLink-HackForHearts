@@ -54,6 +54,7 @@
 .ov-brief-text { display: grid; gap: 8px; margin-top: 12px; }
 .ov-brief-text p { font-size: 14px; line-height: 1.46; color: #e3efe5; }
 .ov-brief-text p:first-child { font-size: 16px; color: #fff; font-weight: 590; line-height: 1.4; }
+.ov-follow-up { margin-top: 13px; min-height: 44px; }
 .ov-turnaround { grid-area: turnaround; padding: 15px 20px; }
 .ov-turnaround .ov-support-icon { background: #eef3ee; color: #496b58; }
 .ov-turnaround h2 { font-size: 17px; }

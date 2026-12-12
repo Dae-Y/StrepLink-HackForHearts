@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react'
-import { BookOpen, CalendarCheck2, ChartNoAxesCombined, ChevronDown, ClipboardList, Clock3, Info, TestTubes, Timer } from 'lucide-react'
+import { ArrowRight, BookOpen, CalendarCheck2, ChartNoAxesCombined, ChevronDown, ClipboardList, Clock3, Info, TestTubes, Timer } from 'lucide-react'
 import { clinicBriefing } from './briefing'
 import { clinicalBins, methods, numberText, percentText, summarise, type Interval, type Method, type Summary } from './metrics'
 import type { Dataset, Test } from './model'
@@ -10,6 +10,7 @@ import './overview.css'
 type Props = {
   data: Dataset; tests: Test[]; scope: Scope; bin: Interval; mode: PositivityMode
   byMethod: boolean; onByMethod: (value: boolean) => void
+  onFollowUp: () => void
 }
 
 function Kpi({ icon, title, value, unit, detail, tone }: {
@@ -56,7 +57,7 @@ function Calculations({ totals }: { totals: Summary }) {
         <dl className="ov-exclusions">
           <div><dt>Treated, delay recorded</dt><dd>{numberText(totals.treatedKnown)}</dd></div>
           <div><dt>Recorded as untreated</dt><dd>{numberText(totals.untreated)}</dd></div>
-          <div><dt>Missing treatment record</dt><dd>{numberText(totals.missingRecords)}</dd></div>
+          <div><dt>Treatment record missing or unverified</dt><dd>{numberText(totals.missingRecords)}</dd></div>
           <div><dt>Treated, delay unknown</dt><dd>{numberText(totals.unknownTime)}</dd></div>
         </dl>
       </section>
@@ -68,7 +69,7 @@ function Calculations({ totals }: { totals: Summary }) {
   </details>
 }
 
-export default function Overview({ data, tests, scope, bin, mode, byMethod, onByMethod }: Props) {
+export default function Overview({ data, tests, scope, bin, mode, byMethod, onByMethod, onFollowUp }: Props) {
   const totals = useMemo(() => summarise(tests), [tests])
   const split = useMemo(() => ({
     PoCT: summarise(tests.filter(test => test.method === 'PoCT'), mode),
@@ -103,6 +104,7 @@ export default function Overview({ data, tests, scope, bin, mode, byMethod, onBy
       <section className="ov-briefing" aria-labelledby="clinic-briefing">
         <div className="ov-support-heading"><span className="ov-support-icon"><ClipboardList size={19} aria-hidden="true"/></span><h2 id="clinic-briefing">Clinic briefing</h2></div>
         <div className="ov-brief-text" aria-live="polite" aria-atomic="true">{briefing.map((sentence, index) => <p key={index}>{sentence}</p>)}</div>
+        <button className="of-neutral ov-follow-up" onClick={onFollowUp}>Review follow-up <ArrowRight size={16}/></button>
       </section>
       <Trends bins={bins} interval={bin} methods={activeMethods} mode={mode} rollout={rollout} byMethod={byMethod} onByMethod={onByMethod}/>
       <Turnaround totals={totals} split={split} activeMethods={activeMethods}/>

@@ -1,4 +1,6 @@
 import { isValidResult } from './metrics'
+import { copyText } from '../clipboard'
+import { reviewerRoles, type FollowUpCounts, type ReviewerRole } from './followUpRecords'
 import type { Test } from './model'
 import type { PositivityMode, Scope } from './scope'
 
@@ -36,30 +38,51 @@ export function fraction(c: EvidenceCounts, mode: PositivityMode): [number,numbe
   if (mode === 'final') return [c.finalPositive,c.finalValid]
   return [c.firstPositive, mode === 'valid' ? c.firstValid : c.total]
 }
-export interface EvidenceContext {
+interface ReviewScope {
   data: string
   scope: Scope
-  mode: PositivityMode
   rule: string
 }
-export function reviewKey(context: EvidenceContext): string {
+export interface EvidenceContext extends ReviewScope { mode: PositivityMode }
+export interface FollowUpContext extends ReviewScope {
+  kind: 'follow-up'
+  reviewer: ReviewerRole | ''
+  figures: FollowUpCounts
+}
+export type ReviewContext = EvidenceContext | FollowUpContext
+export function reviewKey(context: ReviewContext): string {
   const {scope:s} = context
-  return JSON.stringify([context.data,s.region,s.site,s.from,s.to,s.method,context.mode,context.rule])
+  const review = 'kind' in context ? [context.kind, context.reviewer, context.figures] : [context.mode]
+  return JSON.stringify([context.data,s.region,s.site,s.from,s.to,s.method,...review,context.rule])
 }
 type ApprovedDraft = {key:string; text:string; at:string}
-export function approveText(context: EvidenceContext,text:string,at:string): ApprovedDraft {
+export function approveText(context: ReviewContext,text:string,at:string): ApprovedDraft {
+  if ('kind' in context) {
+    if (!context.figures.tested) throw new Error('No tested visits in this scope.')
+    if (!context.reviewer || !reviewerRoles.includes(context.reviewer)) throw new Error('Select a reviewer role before approval.')
+  }
   if (!text.trim()) throw new Error('Enter the aggregate handover before approval.')
   return {key:reviewKey(context),text,at}
 }
-export function canCopy(approval:ApprovedDraft|null,context:EvidenceContext,text:string) {
+export function canCopy(approval:ApprovedDraft|null,context:ReviewContext,text:string): approval is ApprovedDraft {
   return approval !== null && approval.key === reviewKey(context) && approval.text === text
 }
+export async function copyApprovedText(approval: ApprovedDraft | null, context: ReviewContext, text: string, field: HTMLTextAreaElement | null) {
+  if (!canCopy(approval, context, text)) throw new Error('Approve the current handover before copying.')
+  try {
+    await copyText(approval.text, field)
+    return { approval, manual: false }
+  } catch {
+    return { approval, manual: true }
+  }
+}
 export const approvalStore = 'streplink.official.aggregate-approvals.v1'
-export interface ApprovalLog extends EvidenceContext {at:string; scopeText:string}
+export type ApprovalLog = ReviewContext & {at:string; scopeText:string; approvedText?:string}
 export function savedApprovals(): ApprovalLog[] {
   const stored:unknown = JSON.parse(localStorage.getItem(approvalStore) ?? '[]')
   if (!Array.isArray(stored)) throw new Error('The local approval history could not be read.')
-  return stored.filter(entry => entry && typeof entry.at === 'string' && typeof entry.scopeText === 'string' && typeof entry.rule === 'string')
+  return stored.filter(entry => entry && typeof entry.at === 'string' && Number.isFinite(Date.parse(entry.at)) &&
+    typeof entry.scopeText === 'string' && typeof entry.rule === 'string' && typeof entry.data === 'string')
 }
 export function recordApproval(entry:ApprovalLog): ApprovalLog[] {
   const entries = [...savedApprovals(),entry]

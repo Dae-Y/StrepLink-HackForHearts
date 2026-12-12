@@ -6,9 +6,10 @@ import { join } from 'node:path'
 import { decodeDataset } from '../src/official/model'
 import { clinicalBins, numberText, percentText, summarise } from '../src/official/metrics'
 import { clinicBriefing } from '../src/official/briefing'
-import { fullScope, inScope } from '../src/official/scope'
+import { fullScope, inScope, scopeLabel } from '../src/official/scope'
 import { exceptionTotals, impactComparison } from '../src/official/silver'
 import { fraction, reconcile } from '../src/official/evidence'
+import { followUpDraft, followUpWarnings, reconcileFollowUp } from '../src/official/followUpRecords'
 
 describe('official synthetic release through the frontend calculations', () => {
   let data
@@ -32,6 +33,41 @@ describe('official synthetic release through the frontend calculations', () => {
   })
 
   const r07 = { region: 'R07', from: '2025-10-01', to: '2025-11-30' }
+  it.each([
+    ['Full dataset', {}, [11509,7624,3885,2699,1186,1098,995], '69.5%'],
+    ['PoCT', {method:'PoCT'}, [5922,3895,2027,1427,600,558,510], '70.4%'],
+    ['Laboratory culture', {method:'Laboratory culture'}, [5587,3729,1858,1272,586,540,485], '68.5%'],
+    ['R07 October', {...r07,to:'2025-10-31'}, [15,10,5,2,3,3,3], '40%'],
+    ['R07 November', {...r07,from:'2025-11-01'}, [29,13,16,13,3,3,3], '81.3%'],
+    ['R07 October–November', r07, [44,23,21,15,6,6,6], '71.4%'],
+    ['R07 October–November laboratory', {...r07,method:'Laboratory culture'}, [0,0,0,0,0,0,0], 'No data'],
+  ])('reconciles follow-up for %s from the prepared source', (_label, filters, expected, rate) => {
+    const scope = {...fullScope(data), ...filters}
+    const c = reconcileFollowUp(inScope(data, scope))
+    expect([c.tested,c.noReferral,c.referred,c.complete,c.incomplete,c.blankComments,c.treated]).toEqual(expected)
+    expect(c).toMatchObject({unknownOutcome:0, statusUnknown:0, dataConflict:0, unknownTreatment:0})
+    expect(c.crossTab.yes).toEqual({yes:c.complete, no:c.incomplete, unknown:0, conflict:0})
+    expect(c.crossTab.no).toEqual({yes:0, no:c.noReferral, unknown:0, conflict:0})
+    expect(percentText(c.complete, c.referred)).toBe(rate)
+  })
+
+  it('excludes non-referrals from the 8,810 visits with completion marked No', () => {
+    expect(data.tests.filter(t => t.completion === 'no')).toHaveLength(8810)
+    expect(reconcileFollowUp(data.tests).incomplete).toBe(1186)
+  })
+
+  it('generates the R07 shift handover with the selected clinic dates and method', () => {
+    const scope = {...fullScope(data), ...r07}
+    const c = reconcileFollowUp(inScope(data, scope))
+    const draft = followUpDraft(c, scopeLabel(data, scope), followUpWarnings(c, scope))
+    expect(draft.facts).toContain('WA Region B (R07) · All communities · 1 Oct – 30 Nov 2025 · Both test methods')
+    expect(draft.facts).toContain('Of 44 tested visits, 21 had a follow-up referral.')
+    expect(draft.facts).toContain('15 were marked complete and 6 were marked incomplete.')
+    expect(draft.facts).toContain('6/6 had a blank outcome comment and 6/6 had treatment recorded')
+    expect(draft.facts).toContain('No follow-up due dates are available.')
+    expect(draft.note).toContain('check the referral statuses marked incomplete against local records')
+  })
+
   it.each([
     { label: 'All trial sites', filters: {}, rates: ['41.5%', '48.7%'],
       expected: { total:11509, firstPositive:4780, sameDay:2327, treatedKnown:4285, medianDays:0, medianHours:1.1, firstUnresolved:278, untreated:495 } },

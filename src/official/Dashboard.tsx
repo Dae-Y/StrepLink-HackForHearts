@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { ArrowUpRight, CalendarDays, Database, FlaskConical, GitCompareArrows, HeartPulse, LayoutDashboard, Link2, ScanSearch, ShieldCheck, TriangleAlert } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowUpRight, CalendarDays, ClipboardList, Database, FlaskConical, GitCompareArrows, HeartPulse, LayoutDashboard, Link2, ScanSearch, ShieldCheck, TriangleAlert } from 'lucide-react'
 import { decodeDataset, type Dataset } from './model'
 import { dateLabel, dateRangeLabel, fullScope, inScope, sitesForScope, type Scope, type PositivityMode } from './scope'
 import Filters, { researchNotice } from './Filters'
@@ -7,12 +7,13 @@ import Overview from './Overview'
 import Impact from './Impact'
 import Reliability from './Reliability'
 import Evidence from './Evidence'
+import FollowUp from './FollowUp'
 import { reconcile } from './evidence'
 import { numberText } from './metrics'
 import './official.css'
 
-type Page = 'Overview' | 'Impact' | 'Data quality'
-const nav = [{name:'Overview',icon:LayoutDashboard},{name:'Impact',icon:GitCompareArrows},{name:'Data quality',icon:ShieldCheck}] as const
+type Page = 'Overview' | 'Impact' | 'Data quality' | 'Follow-up'
+const nav = [{name:'Overview',icon:LayoutDashboard},{name:'Impact',icon:GitCompareArrows},{name:'Data quality',icon:ShieldCheck},{name:'Follow-up',icon:ClipboardList}] as const
 
 function Header({data,page,go}:{data:Dataset|null;page:Page;go:(v:Page)=>void}) {
   return <header className="of-header">
@@ -28,6 +29,8 @@ function Header({data,page,go}:{data:Dataset|null;page:Page;go:(v:Page)=>void}) 
 }
 function Workspace({data}:{data:Dataset}) {
   const [page,setPage] = useState<Page>('Overview')
+  const [visitedFollowUp,setVisitedFollowUp] = useState(false)
+  const heading = useRef<HTMLHeadingElement>(null)
   const [scope,setScope] = useState(()=>fullScope(data))
   const [bin,setBin] = useState<'week'|'month'>('month')
   const [byMethod,setByMethod] = useState(false)
@@ -52,23 +55,31 @@ function Workspace({data}:{data:Dataset}) {
     setWeekCheck({scope:{...scope,region,site,from,to},rule})
     setInspect(true)
   }
-  function go(next:Page) {setPage(next);window.scrollTo(0,0)}
-  return <div className={overview ? 'official of-overview-page' : 'official'}>
+  function go(next:Page) {
+    if (next === 'Follow-up') setVisitedFollowUp(true)
+    setPage(next)
+    window.scrollTo(0,0)
+    if (next !== page) requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }))
+  }
+  return <div className={overview ? 'official of-overview-page' : page === 'Follow-up' ? 'official fu-page' : 'official'}>
     <a className="skip-link" href="#official-main">Skip to dashboard</a>
     <Header data={data} page={page} go={go}/>
     <main id="official-main" tabIndex={-1}>
       <section className="of-title">
         <div><div className="of-kicker"><span/>STREP A TESTING PROGRAM</div>
-          <h1>{page === 'Overview' ? 'Clinic overview' : page === 'Impact' ? 'Rollout impact' : 'Data quality'}</h1>
+          <h1 ref={heading} tabIndex={-1}>{overview ? 'Clinic overview' : page === 'Impact' ? 'Rollout impact' : page === 'Follow-up' ? 'Follow-up review' : 'Data quality'}</h1>
           {overview ? <div className="of-scope-line">
             <span><strong>{area}</strong>{areaDetail && ' · ' + areaDetail}</span>
             <span><CalendarDays size={14}/>{dateRangeLabel(scope.from, scope.to)}</span>
             <span className="of-compact-through">Data through {dateLabel(data.end)}</span>
-          </div> : <p>{page === 'Impact' ? 'December 2024 rollout cohort and comparison clinics' : `${sites.length} trial ${sites.length===1?'community':'communities'} · ${dateRangeLabel(scope.from, scope.to)}`}</p>}</div>
-        {page !== 'Impact' && <button className="of-primary" aria-haspopup="dialog" onClick={()=>setInspect(true)}><ScanSearch size={17}/>Check the numbers</button>}
+          </div> : <p>{page === 'Impact' ? 'December 2024 rollout cohort and comparison clinics' : page === 'Follow-up' ? 'Which follow-up records need a status check before handover?' : `${sites.length} trial ${sites.length===1?'community':'communities'} · ${dateRangeLabel(scope.from, scope.to)}`}</p>}</div>
+        {(overview || page === 'Data quality') && <button className="of-primary" aria-haspopup="dialog" onClick={()=>setInspect(true)}><ScanSearch size={17}/>Check the numbers</button>}
       </section>
       {page !== 'Impact' && <Filters data={data} scope={scope} update={setScope} bin={bin} onBin={setBin} showBin={overview} canClear={canClear} onClear={clearFilters}/>}
-      {overview && <Overview data={data} tests={tests} scope={scope} bin={bin} mode={mode} byMethod={byMethod} onByMethod={setByMethod}/>}
+      {overview && <Overview data={data} tests={tests} scope={scope} bin={bin} mode={mode} byMethod={byMethod} onByMethod={setByMethod} onFollowUp={() => go('Follow-up')}/>}
+      {visitedFollowUp && <div hidden={page !== 'Follow-up'}>
+        <FollowUp data={data} tests={tests} scope={scope} quality={quality} onQuality={() => go('Data quality')}/>
+      </div>}
       {page === 'Impact' && <Impact data={data}/>}
       {page === 'Data quality' && <>
         <section className="of-quality-summary"><div><h2>PoCT and culture reconciliation</h2>

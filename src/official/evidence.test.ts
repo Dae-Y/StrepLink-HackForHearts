@@ -5,6 +5,7 @@ import type { Test } from './model'
 const base:Test = {
   date:'2025-01-01',visitDate:'2025-01-01',site:'C001',method:'PoCT',first:'positive',repeat:null,
   culture:'positive',sent:true,hours:1,treatment:'yes',days:0,deviation:false,runs:1,invalid:0,indeterminate:0,aborted:0,links:0,
+  referral:'unknown',completion:'unknown',hasOutcomeComment:false,
 }
 describe('aggregate evidence',()=>{
   it('separates repeat recovery, absent cultures, discordance and excluded laboratory tests',()=>{

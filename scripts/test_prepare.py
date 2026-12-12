@@ -21,7 +21,8 @@ def small_source():
                        'collected_according_to_protocol': 'Yes', 'result_1': 'Strep A detected', 'result_2_if_repeat': '',
                        'lab_culture_result': '', 'result_turnaround_hours': '', 'sample_sent_to_lab': 'No'}],
         'gas_treatment': [{'treatment_id': '0004', 'visit_id': '0001', 'treated_for_gas_skin_infection': 'Yes',
-                           'days_to_treatment': '', 'treatment_date': ''}],
+                           'days_to_treatment': '', 'treatment_date': '', 'referred_for_follow_up': 'Yes'}],
+        'gas_outcomes': [{'outcome_id': '0007', 'visit_id': '0001', 'follow_up_completed': 'No', 'comments': '   '}],
         'gas_poct_runs': [{'run_id': '0005', 'test_id': '0003', 'visit_id': '0001', 'run_sequence': '1',
                            'analysis_datetime_utc': '2024-02-01T16:03:00Z', 'interpretation': 'Detected'}],
         'arf_episodes': [],
@@ -42,9 +43,11 @@ class PreparationTests(unittest.TestCase):
             self.assertEqual(report['metrics'], prepare.REFERENCE)
             self.assertEqual(report['audit']['trialTestsAfterJoins'], report['metrics']['tests'])
             payload = json.loads((Path(tmp) / 'analytics.json').read_text())
-            self.assertTrue(all(len(row) == 17 for row in payload['rows']))
+            self.assertEqual(payload['schema'], 2)
+            self.assertTrue(all(len(row) == 20 and isinstance(row[-1], bool) for row in payload['rows']))
             self.assertNotIn('patient_id', (Path(tmp) / 'analytics.json').read_text())
             manifest = json.loads((Path(tmp) / 'manifest.json').read_text())
+            self.assertIn('gas_outcomes.csv', manifest['files'])
             self.assertEqual(payload['fingerprint'], manifest['fingerprint'])
             self.assertEqual(report['matchesReferenceArchive'], manifest['archiveSHA256'] == prepare.REFERENCE_SHA)
 
@@ -52,6 +55,8 @@ class PreparationTests(unittest.TestCase):
         payload, audit = self.prepared()
         self.assertEqual((payload['rows'][0].treatment, payload['rows'][0].days), (2, None))
         self.assertEqual(prepare.reference_metrics(payload, audit)['poctSameDay'], 0)
+        self.tables['gas_treatment'][0]['days_to_treatment'] = '  '
+        self.assertIsNone(self.prepared()[0]['rows'][0].days)
         self.tables['gas_treatment'].clear()
         payload, audit = self.prepared()
         self.assertEqual((payload['rows'][0].treatment, payload['rows'][0].days), (0, None))
@@ -91,15 +96,64 @@ class PreparationTests(unittest.TestCase):
         self.assertEqual((stats['poctValidFinal'], stats['unresolved'], stats['comparable']), (0, 1, 0))
         self.assertEqual(audit['linkedEpisodesOutsideWindow'], 1)
 
-    def test_rejects_duplicate_keys_before_joining_tests_treatments_or_runs(self):
+    def test_rejects_duplicate_keys_before_joining_tests_or_runs(self):
         for table, patch in [('gas_tests', {}), ('gas_tests', {'test_id': 'another'}),
-                             ('gas_treatment', {}), ('gas_treatment', {'treatment_id': 'another'}),
                              ('gas_poct_runs', {'run_id': 'another'})]:
             with self.subTest(table=table, patch=patch):
                 source = deepcopy(self.tables)
                 source[table].append(dict(source[table][0], **patch))
                 with self.assertRaisesRegex(ValueError, 'duplicate|Duplicate'):
                     prepare.prepare(source, 'test')
+
+    def test_duplicate_visit_or_record_keys_quarantined_without_join_fanout(self):
+        for table, pk, flag in [('gas_treatment', 'treatment_id', 'referral'), ('gas_outcomes', 'outcome_id', 'completion')]:
+            for patch in [{}, {pk: 'another'}, {'visit_id': '0002'}]:
+                with self.subTest(table=table, patch=patch):
+                    source = deepcopy(self.tables)
+                    source[table].append(dict(source[table][0], **patch))
+                    payload, _ = prepare.prepare(source, 'test')
+                    row, = payload['rows']
+                    self.assertEqual(getattr(row, flag), prepare.CONFLICT)
+                    if table == 'gas_outcomes':
+                        self.assertEqual(row.referral, prepare.YES)
+                        self.assertFalse(row.has_outcome_comment)
+                    else:
+                        self.assertEqual((row.treatment, row.days), (prepare.UNKNOWN, None))
+
+    def test_missing_outcomes_or_flags_preserve_known_referral(self):
+        for flag in ['', ' Unknown ', 'unrecognised']:
+            self.tables['gas_outcomes'][0]['follow_up_completed'] = flag
+            row, = self.prepared()[0]['rows']
+            self.assertEqual((row.referral, row.completion), (prepare.YES, prepare.UNKNOWN))
+        self.tables['gas_outcomes'].clear()
+        payload, audit = self.prepared()
+        self.assertEqual(audit['testsWithoutOutcomeRecord'], 1)
+        self.assertEqual((payload['rows'][0].referral, payload['rows'][0].completion), (prepare.YES, prepare.UNKNOWN))
+
+    def test_outside_register_rows_excluded_and_audited(self):
+        for table, key in [('gas_treatment', 'treatment_id'), ('gas_outcomes', 'outcome_id')]:
+            for visit in ['', 'absent', '0002']:
+                self.tables[table].append(dict(self.tables[table][0], visit_id=visit, **{key: 'extra' + visit}))
+        payload, audit = self.prepared()
+        self.assertEqual(len(payload['rows']), 1)
+        self.assertEqual((audit['treatmentRowsWithoutVisit'], audit['outcomeRowsWithoutVisit']), (2, 2))
+        self.assertEqual((audit['treatmentsWithoutTest'], audit['outcomesWithoutTest']), (1, 1))
+
+    def test_nonblank_trimmed_comment_is_only_a_boolean_in_the_extract(self):
+        row, = self.prepared()[0]['rows']
+        self.assertIs(row.has_outcome_comment, False)
+        self.tables['gas_outcomes'][0]['comments'] = '  private outcome text  '
+        payload, _ = self.prepared()
+        self.assertIs(payload['rows'][0].has_outcome_comment, True)
+        self.assertNotIn('private outcome text', json.dumps(payload))
+
+    def test_conflicting_completion_and_treatment_context_are_independent(self):
+        self.tables['gas_treatment'][0].update(referred_for_follow_up='No', treated_for_gas_skin_infection='')
+        self.tables['gas_outcomes'][0]['follow_up_completed'] = 'Yes'
+        payload, audit = self.prepared()
+        row, = payload['rows']
+        self.assertEqual((row.referral, row.completion, row.treatment), (prepare.NO, prepare.YES, prepare.UNKNOWN))
+        self.assertEqual(audit['completionWithoutReferral'], 1)
 
     def test_dangling_keys_fail_visibly(self):
         self.tables['gas_tests'][0]['visit_id'] = '9999'

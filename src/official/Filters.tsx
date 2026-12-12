@@ -28,7 +28,7 @@ export default function Filters({ data, scope, update, bin, onBin, showBin, canC
   const regions = [...new Map(data.sites.map(site => [site.regionId, site.regionName])).entries()]
     .sort((a, b) => a[1].localeCompare(b[1]))
   const validDates = from >= data.start && to <= data.end && from <= to && !!from && !!to
-  const recentMonths = showBin && lastTwoCompleteMonths(data)
+  const recentMonths = lastTwoCompleteMonths(data)
 
   function changeRegion(region: string) {
     const keepSite = !region || data.sites.some(site => site.id === scope.site && site.regionId === region)
