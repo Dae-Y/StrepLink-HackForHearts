@@ -1,18 +1,20 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowUpRight, CalendarDays, Database, FlaskConical, GitCompareArrows, HeartPulse, LayoutDashboard, Link2, ScanSearch, ShieldCheck, TriangleAlert } from 'lucide-react'
+import { ArrowUpRight, CalendarDays, Database, FlaskConical, GitCompareArrows, HeartPulse, LayoutDashboard, Link2, BookOpen, ScanSearch, ShieldCheck, TrendingUp, TriangleAlert } from 'lucide-react'
 import { decodeDataset, type Dataset } from './model'
 import { dateLabel, dateRangeLabel, fullScope, inScope, sitesForScope, type Scope, type PositivityMode } from './scope'
 import Filters, { researchNotice } from './Filters'
 import Overview from './Overview'
 import Impact from './Impact'
 import Reliability from './Reliability'
+import Forecast from './Forecast'
+import Story from './Story'
 import Evidence from './Evidence'
 import { reconcile } from './evidence'
 import { numberText } from './metrics'
 import './official.css'
 
-type Page = 'Overview' | 'Impact' | 'Data quality'
-const nav = [{name:'Overview',icon:LayoutDashboard},{name:'Impact',icon:GitCompareArrows},{name:'Data quality',icon:ShieldCheck}] as const
+type Page = 'Overview' | 'Impact' | 'Data quality' | 'Forecast' | 'Story'
+const nav = [{name:'Overview',icon:LayoutDashboard},{name:'Impact',icon:GitCompareArrows},{name:'Data quality',icon:ShieldCheck},{name:'Forecast',icon:TrendingUp},{name:'Story',icon:BookOpen}] as const
 
 function Header({data,page,go}:{data:Dataset|null;page:Page;go:(v:Page)=>void}) {
   return <header className="of-header">
@@ -33,6 +35,7 @@ function Workspace({data}:{data:Dataset}) {
   const [byMethod,setByMethod] = useState(false)
   const [mode,setMode] = useState<PositivityMode>('all')
   const [inspect,setInspect] = useState(false)
+  const [forecastId,setForecastId] = useState<string|null>(null)
   const [weekCheck,setWeekCheck] = useState<{scope:Scope;rule:string}|null>(null)
   const tests = useMemo(()=>inScope(data,scope),[data,scope])
   const sites = sitesForScope(data.sites,scope)
@@ -59,17 +62,19 @@ function Workspace({data}:{data:Dataset}) {
     <main id="official-main" tabIndex={-1}>
       <section className="of-title">
         <div><div className="of-kicker"><span/>STREP A TESTING PROGRAM</div>
-          <h1>{page === 'Overview' ? 'Clinic overview' : page === 'Impact' ? 'Rollout impact' : 'Data quality'}</h1>
+          <h1>{page === 'Overview' ? 'Clinic overview' : page === 'Impact' ? 'Rollout impact' : page === 'Forecast' ? 'Early-warning forecast' : page === 'Story' ? 'From Strep A to heart disease' : 'Data quality'}</h1>
           {overview ? <div className="of-scope-line">
             <span><strong>{area}</strong>{areaDetail && ' · ' + areaDetail}</span>
             <span><CalendarDays size={14}/>{dateRangeLabel(scope.from, scope.to)}</span>
             <span className="of-compact-through">Data through {dateLabel(data.end)}</span>
-          </div> : <p>{page === 'Impact' ? 'December 2024 rollout cohort and comparison clinics' : `${sites.length} trial ${sites.length===1?'community':'communities'} · ${dateRangeLabel(scope.from, scope.to)}`}</p>}</div>
-        {page !== 'Impact' && <button className="of-primary" aria-haspopup="dialog" onClick={()=>setInspect(true)}><ScanSearch size={17}/>Check the numbers</button>}
+          </div> : <p>{page === 'Impact' ? 'December 2024 rollout cohort and comparison clinics' : page === 'Forecast' ? 'Expected monthly positive tests per community, with prediction ranges' : page === 'Story' ? 'Seasonality, location, the path to RHD and the protection gap' : `${sites.length} trial ${sites.length===1?'community':'communities'} · ${dateRangeLabel(scope.from, scope.to)}`}</p>}</div>
+        {(overview || page === 'Data quality') && <button className="of-primary" aria-haspopup="dialog" onClick={()=>setInspect(true)}><ScanSearch size={17}/>Check the numbers</button>}
       </section>
-      {page !== 'Impact' && <Filters data={data} scope={scope} update={setScope} bin={bin} onBin={setBin} showBin={overview} canClear={canClear} onClear={clearFilters}/>}
+      {(overview || page === 'Data quality') && <Filters data={data} scope={scope} update={setScope} bin={bin} onBin={setBin} showBin={overview} canClear={canClear} onClear={clearFilters}/>}
       {overview && <Overview data={data} tests={tests} scope={scope} bin={bin} mode={mode} byMethod={byMethod} onByMethod={setByMethod}/>}
       {page === 'Impact' && <Impact data={data}/>}
+      {page === 'Forecast' && <Forecast key={forecastId ?? 'default'} initialId={forecastId ?? undefined}/>}
+      {page === 'Story' && <Story onOpenForecast={id=>{setForecastId(id);go('Forecast')}} onOpenForecastPage={()=>{setForecastId(null);go('Forecast')}}/>}
       {page === 'Data quality' && <>
         <section className="of-quality-summary"><div><h2>PoCT and culture reconciliation</h2>
           <p>{numberText(quality.comparable)} comparable pairs · {numberText(quality.discordant)} discordant · {numberText(quality.total-quality.finalValid)} unresolved final PoCT</p></div>
