@@ -4,6 +4,29 @@ Heart Hackers built StrepLink for [Hack for Hearts 2026](https://hackathon.perth
 
 At Mangrove Station, a fictional community in Western Australia (WA), the records show 16 tests in eight weeks, then none for the next two. Did testing stop, or did the reports stop coming in? A reviewer can inspect the weekly counts, compare activity across the region and include the gap in a surveillance report with a note about what to check.
 
+## Research background
+
+Group A Streptococcus (Strep A) infections can lead to acute rheumatic fever (ARF) and rheumatic heart disease (RHD), which disproportionately affect Aboriginal and Torres Strait Islander communities in Australia.
+
+While point-of-care testing (PoCT) can reduce the time needed to obtain a result, reliable data are also important for understanding testing activity, treatment timing and follow-up.
+
+StrepLink explores these challenges through:
+
+- **Epidemiological surveillance**: testing activity, positivity, regional trends and reporting gaps.
+- **Program evaluation**: descriptive comparisons of PoCT rollout and treatment timing.
+- **Data quality**: diagnostic discrepancies, missing records and repeat testing.
+- **Statistical modelling**: negative-binomial forecasting with prediction intervals.
+- **Indigenous Data Sovereignty**: community authority over the use, interpretation and sharing of real community data.
+
+### Research and technical documentation
+
+- [Research & Design Rationale](RESEARCH.md)
+- [References and Literature](REFERENCES.md)
+- [Analytical Methods](docs/METHODS.md)
+- [Clinical Workflow Diagrams](docs/STREPLINK_WORKFLOWS.md)
+
+All analyses use the synthetic hackathon dataset and do not represent clinically validated findings.
+
 ## Screenshots
 
 ### Surveillance
@@ -58,9 +81,7 @@ StrepLink has not been clinically validated or evaluated for time savings. An in
 
 The [research rationale](RESEARCH.md) and [references](REFERENCES.md) explain the links between Strep A, acute rheumatic fever and rheumatic heart disease. The [workflow diagrams](docs/STREPLINK_WORKFLOWS.md) trace a test through follow-up. The [methods guide](docs/METHODS.md) explains the calculations, exclusions and forecast reproduction.
 
-## Team
-
-Heart Hackers — Hack for Hearts 2026
+## Team - Heart Hackers
 
 - Daehwan Yeo
 - Manjeet Puntambekar
