@@ -8,15 +8,19 @@ At Mangrove Station, a fictional community in Western Australia (WA), the record
 
 ### Surveillance
 
-<!-- Add Surveillance dashboard screenshot here. -->
+<img width="1638" height="936" alt="111" src="https://github.com/user-attachments/assets/2300b4fc-71ad-4150-8a9d-9da85d6dcf44" />
 
 ### Point-of-care testing and program evaluation
 
-<!-- Add Review > Impact screenshot here. -->
+<img width="1765" height="933" alt="222" src="https://github.com/user-attachments/assets/733c941f-67fc-47e1-9b1c-0be40aff9293" />
 
 ### Community-level forecasting
 
-<!-- Add Forecast screenshot here. -->
+<img width="1550" height="931" alt="333" src="https://github.com/user-attachments/assets/7eb0b868-ddda-41d5-a147-062695e26700" />
+
+### Data quality
+
+<img width="1469" height="891" alt="4444" src="https://github.com/user-attachments/assets/bb7e94d0-7eb0-4321-876d-26496b7b6761" />
 
 ## What you can explore
 
