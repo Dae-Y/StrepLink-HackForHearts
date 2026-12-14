@@ -23,7 +23,7 @@ flowchart TD
     class H report
 ```
 
-Treatment can be recorded before a result arrives.
+The treatment record gives a date only. When treatment and the result fall on the same day, the records cannot establish which came first.
 
 ## 2. Follow-up records
 
@@ -46,8 +46,8 @@ No follow-up due dates are supplied. An incomplete record does not establish a m
 
 ```mermaid
 flowchart TD
-    A("Select area and dates") --> B("Review evidence")
-    B --> C("Assign reviewer")
+    A("Select area, dates and test method") --> B("Review evidence")
+    B --> C("Select reviewer role")
     C --> D("Draft handover")
     D --> E{"Approved?"}
     E -->|Edit| D
@@ -60,6 +60,6 @@ flowchart TD
     style F fill:#CCEFDF,stroke:#27825E,color:#153E31
 ```
 
-Approval covers the summary only. No message is sent.
+Approval covers the summary only. The browser saves the [approval history](METHODS.md#follow-up-and-approval) locally. No message is sent.
 
 [Hack for Hearts synthetic dataset](https://github.com/perth-ai/hack-for-hearts-data/tree/feca8341b3eba4e78e3a8a1fa1145865315ea67a) · Interfuze · [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) · Counts grouped by tested visit.
