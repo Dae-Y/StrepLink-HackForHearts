@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StrepLink · Design reference &amp; Codex prompt</title>
+<style>
+.sl-surv {
+  --ink: #123149;
+  --muted: #496578;
+  --line: #d6e1e6;
+  --accent: #006f70;
+  --amber: #984b08;
+  color: var(--ink);
+  background: #f2f6f8;
+  font: 14px/1.4 Inter, "Segoe UI", Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.sl-surv *, .sl-surv *::before, .sl-surv *::after { box-sizing: border-box; min-width: 0 }
+.sl-surv .sl-page { width: min(100%, 1680px); margin: auto; padding: 0 clamp(16px, 2vw, 32px) 24px }
+.sl-surv .sl-head, .sl-surv .sl-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px }
+.sl-surv .sl-head { background: white; border-bottom: 1px solid var(--line) }
+.sl-surv .sl-heading { min-height: 64px }
+.sl-surv .sl-board, .sl-surv .sl-check { display: grid; background: white; border: 1px solid var(--line); border-radius: 5px }
+.sl-surv .sl-board { grid-template-columns: clamp(218px, 18vw, 244px) clamp(234px, 19vw, 264px) minmax(0, 1fr); min-height: 424px }
+.sl-surv .sl-filters, .sl-surv .sl-summary { padding: 16px 18px; border-right: 1px solid var(--line) }
+.sl-surv .sl-map { display: grid; grid-template-rows: auto minmax(322px, 1fr) auto }
+.sl-surv .sl-map-field { display: grid; place-items: center; background: #edf5f7; position: relative }
+.sl-surv .sl-map-field > svg { position: absolute; inset: 0; width: 100%; height: 100% }
+.sl-surv .sl-check { grid-template-columns: minmax(0,1.2fr) minmax(320px,1fr) minmax(166px,.47fr); gap: 24px; align-items: center; margin-top: 14px; padding: 17px 20px }
+.sl-surv :focus-visible { outline: 3px solid #0962ad; outline-offset: 3px }
+@media (max-width:1099px) {
+  .sl-surv .sl-board { grid-template-columns: 232px minmax(0,1fr) }
+  .sl-surv .sl-check { grid-template-columns: minmax(0,1fr) minmax(0,1fr) }
+  .sl-surv .sl-check-actions { grid-column: 1/-1; display: flex; gap: 20px; align-items: center }
+  /* Mount filters in an accessible sheet with a working trigger. */
+}
+@media (max-width:759px) {
+  .sl-surv .sl-board, .sl-surv .sl-check { grid-template-columns: minmax(0,1fr) }
+  .sl-surv .sl-map { grid-row: 1; grid-template-rows: auto 224px auto }
+  .sl-surv .sl-summary { border-right: 0; border-top: 1px solid var(--line); padding: 12px }
+  .sl-surv .sl-check { padding: 14px; gap: 14px }
+  .sl-surv .sl-heading { flex-wrap: wrap; gap: 6px; padding: 12px 0 }
+}
+body{margin:0;background:#f2f6f8;font:14px/1.4 Inter,Arial,sans-serif;color:#123149}
+.tools, .row,.left,.legend,.scope,.nav{display:flex;align-items:center;gap:15px}
+.tools,.row,.legend{justify-content:space-between}
+.tools{padding:9px 2vw;color:#143750;background:#e3ecf1;font-size:13px}
+.tools strong{font-size:14px}.tools span{color:#476278}.tools .left{gap:10px}
+button{font:inherit;font-weight:600;padding:8px 12px;border:0;border-radius:4px;cursor:pointer;background:white;color:#173348}
+button#copy{background:#123249;color:white}button#toggle{background:#fff;color:#183954}
+#panel{padding:14px 2vw;background:#e6eef1}textarea{display:block;border:1px solid #afc7d1;border-radius:4px;width:100%;box-sizing:border-box;height:48vh;padding:12px;font:13px/1.5 monospace;resize:vertical}
+#message{font-size:13px;padding:0 0 7px}
+.sl-head{padding:0 2vw}.brand{font-size:21px;font-weight:750;letter-spacing:-.9px;display:flex;align-items:center;gap:10px;margin-right:22px}
+.brand span{color:#00716f}.nav{height:55px;gap:27px}.nav>span{line-height:55px;color:#44606f;font-size:14px;font-weight:570}
+.nav span:first-child{color:#00716f;box-shadow:inset 0 -3px #00716f}.info{color:#506874;font-size:12.5px}
+h1,h2,h3,p{margin:0}h1{font-size:23px;letter-spacing:-.65px}h2{font-size:16px;letter-spacing:-.25px}
+.scope{font-size:14px;color:#486273}.scope strong{color:#173448}.action{display:inline-flex;align-items:center;justify-content:center;background:#006f70;padding:0 15px;color:white;font-size:13.5px;font-weight:600;min-height:37px;border-radius:4px}
+.link{font-weight:600;font-size:13px;color:#00696a}
+.sl-filters,.sl-summary{display:flex;flex-direction:column;justify-content:space-between;gap:9px}
+.field{font-size:12px;color:var(--muted);font-weight:530}
+.select{margin-top:4px;display:flex;justify-content:space-between;align-items:center;color:#123149;padding:0 10px;font-size:13.5px;font-weight:450;border:1px solid #c1d1d7;border-radius:4px;height:34px}
+.select span{font:18px Arial;line-height:10px;position:relative;top:-3px}
+.stat{font-size:13.5px;font-weight:550}.stat+.stat{border-top:1px solid #dce6eb;padding-top:10px}
+.stat strong{display:block;font-size:26px;font-weight:665;letter-spacing:-.6px;line-height:1.25;margin:2px 0}
+.stat small{font-size:12.5px;color:#496578;font-weight:450}.sl-map .row{padding:12px 16px}
+.sl-surv .sl-map-field{background-image:linear-gradient(#bdd3dd40 1px,transparent 1px),linear-gradient(90deg,#bdd3dd40 1px,transparent 1px);background-size:55px 55px}
+.legend{padding:9px 14px;font-size:12px;color:var(--muted);flex-wrap:wrap;gap:6px}
+.legend .left{gap:9px}.legend i{background:#007575;width:10px;height:10px;border-radius:100%}.legend i+i{width:12px;height:12px;background:white;border:2px solid #a85c15;margin-left:7px}
+.check-label{color:#874508;font-size:13px;font-weight:650;margin-bottom:6px}h3{font-size:18px;line-height:1.25;letter-spacing:-.25px;margin-bottom:7px}
+p{font-size:13.7px;color:#455f70;line-height:1.52}.chart .row{font-size:12px;gap:6px}.bars{display:flex;align-items:end;gap:2px;margin-top:6px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:end;height:98px;font-size:11px;gap:5px;padding:4px 0;color:#405b6c}
+.bar i{width:65%;background:#1b9492}.bar span{white-space:nowrap}.bar.flag{background:#fff0dd;color:#924407}.bar.flag i{background:#b7600e}
+.sl-check-actions{text-align:center}.sl-check-actions .action{display:flex;margin-bottom:13px}
+footer{font-size:11.5px;color:#4d6778;margin:12px 0}a{color:inherit}.mob,.smCall{display:none}
+@media(max-width:1099px){.info .date,.info .link,.sl-surv .sl-filters{display:none}.mob{display:inline}.sl-check-actions .action{margin:0}.nav{gap:14px}.brand{margin-right:8px}.scope{font-size:12px;gap:8px}.sl-surv .sl-heading{gap:8px}h1{font-size:20px}.sl-summary{min-height:414px}.tools span{display:none}}
+@media(max-width:759px){.wideCall{display:none}.smCall{display:block}.tools{padding:10px 12px}.tools .left{gap:5px}.tools strong{font-size:12px}.tools button{padding:9px 8px;font-size:11.5px}.tools #toggle,.nav,.scope .desktop{display:none}.sl-surv .sl-head{min-height:47px;padding:0 15px}.brand{font-size:18px}
+.sl-surv .sl-page{padding:0 12px 10px}.scope{width:100%;justify-content:space-between;gap:3px;font-size:12px}.sl-map .row{padding:10px 12px}
+.sl-surv .sl-map-field>svg{width:112%;left:-6%}.sl-surv .sl-map-field{overflow:hidden}
+.legend{font-size:11.5px;padding:8px 12px}.sl-summary{min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}.sl-summary h2{display:none}
+.stat{font-size:12px}.stat small{font-size:11px}.stat strong{font-size:22px}.stat+.stat{border:0;padding:0}.stat:nth-child(n+4){border-top:1px solid var(--line);padding-top:9px}.chart .bar{font-size:10px}
+.sl-check>div:first-child{display:contents}.sl-check .check-label,.sl-check h3{margin:0}.sl-check-actions{grid-row:3;justify-content:space-between}.sl-check-actions .action{min-height:44px}.sl-surv .sl-check{margin-top:10px;gap:9px}.sl-check h3{font-size:16px}.sl-check p{font-size:12.5px}.check-label{font-size:12px}.bar span{font-size:9px}.chart .row{font-size:11px}h2{font-size:15px}.sl-surv .sl-heading{padding:8px 0}.link{font-size:12.5px}.tools #copy{font-size:12px}}
+</style></head>
+<body>
+<div class="tools"><div class="left"><strong>StrepLink · UI 시안</strong><span>아래 앱은 배치 예시입니다. 이 줄은 앱에 포함되지 않습니다.</span></div><div class="left"><button id="toggle">프롬프트 보기</button><button id="copy">Codex 프롬프트 복사</button></div></div>
+<div id="panel" hidden><div id="message" role="status">전체 내용을 복사해서 작업 중인 Codex에 붙여넣으세요.</div><textarea id="source" aria-label="Complete Codex prompt" readonly spellcheck="false"># StrepLink / Surveillance screen replacement
+
+Implement the UI change now in the current StrepLink-HackForHearts checkout. The brief below is self-contained, including layout CSS and the WA vector. Do not search for earlier prompts, images, folders or other repositories. Ignore previous instructions to retain the old Surveillance layout. I will do the browser review. Use CLI checks only. Do not open a browser, start a dev server or run browser automation.
+
+## 1. Deliver the new first screen
+
+A clinic manager opens Surveillance and immediately sees **where tests were recorded, which period is selected and which reporting gap to check**. The map must be visible on the running app&#x27;s normal entry route at desktop size. A component with no caller, an alternate route, an image of a map, a hidden map tab, a mock page or a link below the charts fails this task.
+
+Inspect git status --short --branch, applicable AGENTS.md, README, package scripts, and the active React entry point. Expect dev/dae and unstaged work. Follow the rendered component tree to the actual Surveillance screen. Search for visible text such as &quot;Strep A testing program&quot;, &quot;Testing activity&quot;, &quot;Changes to review&quot; and &quot;Clinic briefing&quot;. Trace active CSS imports, media queries, max widths, filters, scope selectors, Silver flags and Gold draft invalidation. Names may differ. Give a short plan and edit the real code. Stay on this branch. Keep teammates&#x27; work, pending edits, licences, data and existing tests. No stash, reset, stage, commit, push, deploy or changes outside this repo.
+
+**Replace the existing composition.** Remove the dark forest-green header, eyebrow above the title, duplicate scope row, horizontal filter toolbar, detached row of four colourful KPI tiles, icon squares, card chevrons, dark briefing block and repeated rounded containers on Surveillance. Keep the functions behind them. Replace conflicting markup and CSS at their source. Use a scoped root and scoped child names. Check old selectors and import order. Do not ship two copies hidden with CSS, a stack of !important overrides, or a new UI framework.
+
+## 2. Match this exact layout
+
+- Full-width white top navigation, 56px tall. Existing StrepLink wordmark, then Surveillance / Review / Follow-up / Reports. Active tab has a 3px teal underline. Right side has quiet text for Synthetic data, extract cutoff and Training demo. Keep navigation working. No side menu on desktop.
+- One compact heading row. Left reads &quot;Strep A surveillance&quot;. Right shows applied geography, date and method once, plus Prepare report. Make the geographic summary a working way back to all trial sites or WA. No repeated page title, slogan or decorative label.
+- **One contiguous work area in three columns.** Left 218–244px, centre 234–264px, right takes the rest, roughly 56–60% of content width. Use the CSS geometry below. At 1177 × 863 (the actual screenshot width) and 1366 × 768, all three columns must be side by side. No wrapper constraining this to the old two-column size. Single fine dividers, plain white, no shadows. Aim for a 424px upper workspace. Let larger text wrap safely.
+- **Left / Filters.** Vertical fields for Jurisdiction, Region, Community, Period, Test method. Use the current date picker, presets and dependent options. Include Clear all and a solid teal Apply filters. Fit five rows by using 12–13px labels, 34–36px controls and compact gaps. No icon for every field. Only applied selections update data. Prevent pending form changes from silently overwriting a later map click.
+- **Middle / WA summary.** A single white column with four typographic rows separated by hairlines. Show tests recorded and trial site count, first-result positivity and n/N, same-day treatment and n/N first-positive visits, follow-up completion and n/N known referrals. Use 25–28px tabular values, 13–14px labels, 12–13px context. Preserve metric drill-downs as accessible controls with an understated hover/focus state. Include a working route to trends and the follow-up details. No rainbow icons.
+- **Right / Western Australia.** This is the dominant interactive graphic. Header with View as list. Pale blue-grey map field, restrained grid, pale teal WA silhouette, teal outline. Use the SVG geometry below. White labelled callouts for the three synthetic WA regions, connector lines and equal-sized teal markers. An amber ring and a text cue mean a reporting check. Selected region gets a distinct dark outline and accessible selected state. Footer legend includes &quot;Illustrative markers · Synthetic regions&quot;. Keep the state centred, recognisable, fully visible. No live map service, tiles, keys, remote fonts or network calls.
+- **Below all three columns / Changes to review.** One wide, flat row in the first viewport. Put the site, period, short finding and one next step at left, a labelled 8+2 week evidence chart in the middle and Review evidence plus View all changes at right. Keep the primary action visible at 1366 × 768. Use typography and one amber accent. The review control opens the existing evidence and Include gap in report flow. Keep the full other checks reachable, including collection, analyser exceptions, test discrepancies and follow-up. In an empty scope give an honest empty state.
+- **Below the fold.** Reuse the functional weekly/monthly chart, positivity, time to treatment, swab-to-result time, method comparison and plain-English clinic briefing. Retain the Impact comparison, Review, Follow-up, Reports, approval history and Training. Keep briefing copy short with denominators and a limitation. Reuse the existing method of calculating first positives, delays and repeats. Distinguish swab-to-result hours from treatment days. Never stack positive results on top of a total that already includes them.
+- Use the existing local sans-serif font, navy text, teal actions, muted blue-grey context. Keep text readable and numbers aligned. No gradients, ornamental badges, large empty hero, icon grid or animated counters. Keep existing accessible focus, tooltips on keyboard and touch, and visible loading, zero, partial and error states.
+
+## 3. Make the geography real in the existing app
+
+- On a fresh Surveillance entry with no explicit user scope, initialise **Western Australia · last two complete months · all methods** once, derived from the extract cutoff, currently 15 Dec 2025. The selected period is 1 Oct – 30 Nov 2025. Respect explicit deep links, restored user choices and a scope coming back from Review or Reports. Never reset scope on every render or tab return. Keep national data reachable. &quot;All trial sites&quot; preserves the date and method. &quot;Clear all&quot; restores the existing full national extract. Offer &quot;Focus on WA&quot; when outside WA. Keep the national analytics defaults in other workflows intact.
+- Derive the hierarchy from regions.jurisdiction → communities.region_id with in_gas_trial = Yes → gas_visits.community_id → gas_tests.visit_id by clinic, local sample_collection_date and test_type. Verify against data/data_dictionary.csv. Reuse the existing preparation layer, shared typed scope and selectors. If needed add only the missing jurisdiction metadata. Do not parse raw CSV in React or change a metric formula to match a screenshot.
+- When jurisdiction is WA, map labels summarise each WA region under applied dates/method. On region or community drill-down keep the other regions as navigational context and label that context &quot;WA regions&quot;. Make selected scope explicit on the summary, trends, changes and report. Region clicks preserve dates and method and clear incompatible community selection. Selecting a site restricts metrics to that site. Back to WA clears the child geography only. Hover and focus never change applied scope. Keep all sites in totals even if lat/lon are missing or offshore. Use the supplied screen anchors exclusively as illustrative regional positions. Real administrative subdivisions or clinic locations cannot be inferred from this synthetic trial.
+- In the national scope retain a nationwide list or trend panel with Focus on WA. Never put national figures on the WA outline. Outside WA use the appropriate scoped existing list or chart. Use stable jurisdiction/region code order. No disease heat map, risk colouring, site scores, ranking or clinical triage.
+- Prefer actual HTML buttons positioned on the SVG using the same coordinate system, or accessible SVG controls. Make the **whole label** selectable. For overlay alignment use a shared, centred 600:350 inner canvas with aspect-ratio or a single responsive SVG, including the marker leader lines. Avoid percent coordinates relative to a letterboxed parent. Provide accessible names, keyboard Enter/Space, pressed/selected state and an equivalent sortable-by-code list. A missing anchor still gets a list entry.
+
+## 4. Make the reporting check credible
+
+Reuse the existing Silver reporting-gap selector and evidence. Pick the most recent matching event in the applied period using a stable tie-break by site code. Do not hard-code the first site, hide alternative checks or alter thresholds to force an example. Show the site and aggregate at their own levels. If a different rule yields a different event, explain it in the implementation report. Count a continuous gap once. Restrict evidence to what was observable by the end of the applied period. Prior baseline weeks may extend before the displayed range. Label that context. Use complete local Mon–Sun weeks with adequate history. Exclude the final partial week. A method-only filter must not create false reporting gaps. Hide the all-method check and offer Check all methods if needed.
+
+Example for a WA-wide October–November selection, calculated from the synthetic CSVs. The 8 baseline weeks at Mangrove Station (C028, R08) starting 22 Sep 2025 have [2, 4, 2, 0, 2, 2, 2, 2] tests. The weeks starting 17 and 24 Nov have [0, 0]. Show the earlier zero in its correct position. Draw every zero as a labelled baseline tick. Highlight only the two evidence weeks. The site recorded 16 tests over 8 baseline weeks. From 17–30 Nov the WA trial sites recorded 33, R08 recorded 2 and C028 recorded 0. A suitable finding is &quot;No tests recorded at Mangrove Station for two weeks.&quot; Suggest checking the local log and reporting feed. The cause remains unknown. Do not infer zero infections, a shutdown or missed care. Use accessible text and an alternative table. Do not display December counts inside November evidence.
+
+Preserve Include gap in report, editable note, locked figures, reviewer role, explicit approval, local history and clipboard checks. After changing geography, dates, method, evidence, data version, figures, reviewer or note, an earlier approval must not authorise copying a changed report. Keep Gold referral status separate from reporting checks. No patient identifiers, model calls, new backend, outreach or unsupported claims. Keep local human approval and community control over sharing.
+
+## 5. Small screens
+
+At 760–1099px use a compact filter drawer and two columns for summary and map. At 390 × 844 use a compact brand/header, scope button and filter sheet, then prominent WA map with readable A/B/C markers and full region labels in a touch list or bottom sheet. Keep a clearly visible review action and a compact 2 × 2 summary with dividers. Place the existing four working navigation targets along the bottom if already supported. Do not scale tiny desktop labels onto the phone. Use ≥44px mobile targets, keyboard focus return and bottom padding for sticky controls. No horizontal page overflow or duplicated form IDs.
+
+## 6. Acceptance checks
+
+Recompute from local synthetic sources. All values below are checks only. Never render constants in production. Fields are tests, first positives, same-day treatments among first positives, completed / known referrals and incomplete referrals.
+
+| Applied selection | Tests | First positive | Same day | Complete / referred | Incomplete |
+|---|---:|---:|---:|---:|---:|
+| All trial sites, Oct–Nov 2025 | 602 | 263 | 170 | 152 / 216 | 64 |
+| WA, same dates | 117 | 62 | 44 | 36 / 53 | 17 |
+| R06, same dates | 52 | 28 | 19 | 12 / 19 | 7 |
+| R07, same dates | 44 | 21 | 16 | 15 / 21 | 6 |
+| R08, same dates | 21 | 13 | 9 | 9 / 13 | 4 |
+| C028, same dates | 12 | 6 | 4 | 5 / 7 | 2 |
+| All trial sites, full extract | 11,509 | 4,780 | 2,327 | 2,699 / 3,885 | 1,186 |
+
+Check WA 4 + 3 + 3 = 10 sites. The three region counts sum to 117. R07 lab-only for Oct–Nov has 0 tests, unavailable rates and no spurious signal. Ensure a no-data screen can recover. Check changing WA → R07 → all sites, map/list/filter parity, restored state, no look-ahead, approval invalidation and the original Gold path. Add focused tests following existing test conventions, including a render or integration assertion for the actual Surveillance entry route. Do not weaken existing assertions.
+
+Run the repository&#x27;s Vitest, Python, data reference, strict TypeScript and production build commands and git diff --check. Baseline supplied by the team was 125 Vitest, 17 Python, 51 reference checks. Do not reinstall dependencies unless needed. Review your diff. Finish with actual results, files changed, how to reach the map, five quick manual QA steps at the screenshot width, laptop and mobile, and any remaining issue. Mark browser checks pending. Do not claim pixel-perfect alignment from CLI tests.
+
+## 7. Embedded design assets
+
+Use these values as working geometry in the existing stylesheet. Scope the rules to the mounted screen. Keep only the classes needed by the real app. The direct children of .sl-board on desktop are .sl-filters, .sl-summary and .sl-map in that order. Mount the sheet outside the grid at narrower widths. Do not clip popovers. The .sl-check row follows the grid. Use the CSS as a starting point and resolve any conflicts with actual components.
+
+```css
+.sl-surv {
+  --ink: #123149;
+  --muted: #496578;
+  --line: #d6e1e6;
+  --accent: #006f70;
+  --amber: #984b08;
+  color: var(--ink);
+  background: #f2f6f8;
+  font: 14px/1.4 Inter, &quot;Segoe UI&quot;, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.sl-surv *, .sl-surv *::before, .sl-surv *::after { box-sizing: border-box; min-width: 0 }
+.sl-surv .sl-page { width: min(100%, 1680px); margin: auto; padding: 0 clamp(16px, 2vw, 32px) 24px }
+.sl-surv .sl-head, .sl-surv .sl-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px }
+.sl-surv .sl-head { background: white; border-bottom: 1px solid var(--line) }
+.sl-surv .sl-heading { min-height: 64px }
+.sl-surv .sl-board, .sl-surv .sl-check { display: grid; background: white; border: 1px solid var(--line); border-radius: 5px }
+.sl-surv .sl-board { grid-template-columns: clamp(218px, 18vw, 244px) clamp(234px, 19vw, 264px) minmax(0, 1fr); min-height: 424px }
+.sl-surv .sl-filters, .sl-surv .sl-summary { padding: 16px 18px; border-right: 1px solid var(--line) }
+.sl-surv .sl-map { display: grid; grid-template-rows: auto minmax(322px, 1fr) auto }
+.sl-surv .sl-map-field { display: grid; place-items: center; background: #edf5f7; position: relative }
+.sl-surv .sl-map-field &gt; svg { position: absolute; inset: 0; width: 100%; height: 100% }
+.sl-surv .sl-check { grid-template-columns: minmax(0,1.2fr) minmax(320px,1fr) minmax(166px,.47fr); gap: 24px; align-items: center; margin-top: 14px; padding: 17px 20px }
+.sl-surv :focus-visible { outline: 3px solid #0962ad; outline-offset: 3px }
+@media (max-width:1099px) {
+  .sl-surv .sl-board { grid-template-columns: 232px minmax(0,1fr) }
+  .sl-surv .sl-check { grid-template-columns: minmax(0,1fr) minmax(0,1fr) }
+  .sl-surv .sl-check-actions { grid-column: 1/-1; display: flex; gap: 20px; align-items: center }
+  /* Mount filters in an accessible sheet with a working trigger. */
+}
+@media (max-width:759px) {
+  .sl-surv .sl-board, .sl-surv .sl-check { grid-template-columns: minmax(0,1fr) }
+  .sl-surv .sl-map { grid-row: 1; grid-template-rows: auto 224px auto }
+  .sl-surv .sl-summary { border-right: 0; border-top: 1px solid var(--line); padding: 12px }
+  .sl-surv .sl-check { padding: 14px; gap: 14px }
+  .sl-surv .sl-heading { flex-wrap: wrap; gap: 6px; padding: 12px 0 }
+}
+```
+
+Place the following local vector in a small TS module and import it into the actual mounted map. In an SVG using this viewBox and preserveAspectRatio=&quot;xMidYMid meet&quot;, draw WA_PATH using fill #c4e5e1 and stroke #559b98, with round joins. Each WA_CALLOUTS value is [markerX, markerY, desktopLabelX, desktopLabelY]. Draw leader lines to the closer edge of 136 × 48 desktop labels. All dynamic names, totals, status and handlers come from the active dataset. Use larger compact controls on narrow screens.
+
+```ts
+// Natural Earth 1:10m Admin 1 v5.1.1, simplified WA mainland, public domain.
+// Label anchors represent synthetic trial regions for navigation.
+export const WA_VIEW_BOX = &#x27;0 0 600 350&#x27;
+export const WA_PATH = &#x27;M384,285 361,294 343,294 327,303 320,305 317,307 315,314 309,319 307,319 304,320 302,318 289,321 288,318 285,319 279,318 266,320 260,319 254,322 253,325 254,326 252,326 250,328 244,327 243,330 239,332 238,334 235,335 235,336 230,336 233,337 232,337 221,336 214,336 211,335 212,335 210,333 205,333 200,327 195,325 193,326 191,324 191,313 196,315 201,309 200,300 201,298 200,300 201,302 201,286 192,267 191,260 191,252 189,246 186,242 185,237 180,231 178,219 166,201 168,202 168,199 168,203 169,205 169,199 170,206 171,203 172,207 172,205 173,209 176,207 176,204 172,200 170,195 171,191 174,197 174,202 175,201 176,198 178,205 179,206 181,204 181,196 173,185 172,179 169,175 170,167 174,160 175,152 173,147 178,135 180,135 179,141 180,143 179,146 182,145 184,138 186,136 198,130 208,120 211,120 216,116 217,118 221,117 223,119 228,118 235,113 244,112 248,107 255,109 273,102 280,96 285,84 293,79 292,77 290,77 290,66 294,61 296,61 296,59 299,59 298,56 300,53 302,53 301,56 303,57 303,61 309,71 310,62 314,65 312,62 313,62 315,59 312,60 309,57 310,55 307,54 310,55 308,53 311,53 310,52 311,52 309,51 309,49 313,50 312,51 313,53 314,52 315,52 314,50 318,53 327,53 321,52 321,48 322,49 324,48 324,45 325,44 324,44 322,47 320,40 325,39 324,35 332,39 330,38 331,36 327,36 330,34 327,35 327,34 329,33 329,31 331,34 331,32 333,34 335,34 335,32 332,31 333,30 331,28 334,24 335,26 336,24 337,25 337,20 339,20 338,26 339,22 342,26 345,19 345,18 343,17 343,16 344,17 343,15 345,15 344,17 346,16 345,18 347,20 347,17 349,16 351,15 349,17 351,20 353,16 355,16 353,13 356,12 358,16 359,15 362,15 370,25 374,27 372,29 371,39 372,34 374,38 373,32 375,30 375,32 377,32 376,28 384,30Z&#x27;
+export const WA_CALLOUTS = {
+  R06: [318, 84, 418, 42],
+  R07: [253, 139, 27, 99],
+  R08: [286, 269, 420, 237],
+} as const
+```
+
+Map source https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-1-states-provinces/ and public-domain terms https://www.naturalearthdata.com/about/terms-of-use/. Counts derived from the Hack for Hearts synthetic dataset, Interfuze, CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/. Keep the original source and licence notices.
+</textarea></div>
+<main class="sl-surv">
+<div class="sl-head"><div class="left"><div class="brand"><svg viewBox="0 0 32 32" width="30" height="30"><rect width="32" height="32" rx="8" fill="#007675"/><path stroke="white" fill="none" stroke-width="2.4" d="M5 16h6l3-8 5 16 3-8h5"/></svg><div>Strep<span>Link</span></div></div><div class="nav"><span>Surveillance</span><span>Review</span><span>Follow-up</span><span>Reports</span></div></div><div class="info left"><b>Synthetic data</b><span class="date">Data through 15 Dec 2025</span><span class="link">Training demo ↗</span></div></div>
+<div class="sl-page">
+<div class="sl-heading"><h1>Strep A surveillance</h1><div class="scope"><strong>Western Australia</strong> · <span>1 Oct – 30 Nov 2025</span><span class="desktop">· &nbsp; All methods</span><div class="action desktop">Prepare report</div><span class="link mob">Filters</span></div></div>
+<section class="sl-board">
+<div class="sl-filters"><div class="row"><h2>Filters</h2><span class="link">Clear all</span></div><div class="field"><div>Jurisdiction</div><div class="select">Western Australia<span>⌄</span></div></div><div class="field"><div>Region</div><div class="select">All WA regions<span>⌄</span></div></div><div class="field"><div>Community</div><div class="select">All trial sites<span>⌄</span></div></div><div class="field"><div>Period</div><div class="select">Oct – Nov 2025<span>⌄</span></div></div><div class="field"><div>Test method</div><div class="select">All methods<span>⌄</span></div></div><div class="action">Apply filters</div></div>
+<div class="sl-summary"><h2>WA summary</h2><div class="stat"><div>Tests recorded</div><strong>117</strong><small>10 trial sites</small></div><div class="stat"><div>First-result positivity</div><strong>53.0%</strong><small>62 of 117 tests</small></div><div class="stat"><div>Same-day treatment</div><strong>71.0%</strong><small>44 of 62 first positives</small></div><div class="stat"><div>Follow-up complete</div><strong>67.9%</strong><small>36 of 53 referrals</small></div></div>
+<div class="sl-map"><div class="row"><h2>Western Australia</h2><span class="link">View as list</span></div>
+<div class="sl-map-field"><svg viewBox="0 0 600 350" aria-label="Western Australia, three synthetic trial regions">
+<path d="M384,285 361,294 343,294 327,303 320,305 317,307 315,314 309,319 307,319 304,320 302,318 289,321 288,318 285,319 279,318 266,320 260,319 254,322 253,325 254,326 252,326 250,328 244,327 243,330 239,332 238,334 235,335 235,336 230,336 233,337 232,337 221,336 214,336 211,335 212,335 210,333 205,333 200,327 195,325 193,326 191,324 191,313 196,315 201,309 200,300 201,298 200,300 201,302 201,286 192,267 191,260 191,252 189,246 186,242 185,237 180,231 178,219 166,201 168,202 168,199 168,203 169,205 169,199 170,206 171,203 172,207 172,205 173,209 176,207 176,204 172,200 170,195 171,191 174,197 174,202 175,201 176,198 178,205 179,206 181,204 181,196 173,185 172,179 169,175 170,167 174,160 175,152 173,147 178,135 180,135 179,141 180,143 179,146 182,145 184,138 186,136 198,130 208,120 211,120 216,116 217,118 221,117 223,119 228,118 235,113 244,112 248,107 255,109 273,102 280,96 285,84 293,79 292,77 290,77 290,66 294,61 296,61 296,59 299,59 298,56 300,53 302,53 301,56 303,57 303,61 309,71 310,62 314,65 312,62 313,62 315,59 312,60 309,57 310,55 307,54 310,55 308,53 311,53 310,52 311,52 309,51 309,49 313,50 312,51 313,53 314,52 315,52 314,50 318,53 327,53 321,52 321,48 322,49 324,48 324,45 325,44 324,44 322,47 320,40 325,39 324,35 332,39 330,38 331,36 327,36 330,34 327,35 327,34 329,33 329,31 331,34 331,32 333,34 335,34 335,32 332,31 333,30 331,28 334,24 335,26 336,24 337,25 337,20 339,20 338,26 339,22 342,26 345,19 345,18 343,17 343,16 344,17 343,15 345,15 344,17 346,16 345,18 347,20 347,17 349,16 351,15 349,17 351,20 353,16 355,16 353,13 356,12 358,16 359,15 362,15 370,25 374,27 372,29 371,39 372,34 374,38 373,32 375,30 375,32 377,32 376,28 384,30Z" stroke-linejoin="round" stroke-width="1.45" stroke="#559b98" fill="#c4e5e1"/>
+<text x="278" y="205" text-anchor="middle" font-size="21" fill="#487c7a" letter-spacing="4" font-weight="600">WA</text><g><path d="M318 84 L418 66" fill="none" stroke="#579490" stroke-width="1.4"/>
+ <circle cx="318" cy="84" r="14" fill="#579490" opacity=".16"/>
+ <circle cx="318" cy="84" r="14" fill="none" stroke="none" stroke-width="2.3"/>
+ <circle cx="318" cy="84" r="8" fill="#007b7a" stroke="#fff" stroke-width="3"/>
+ <rect x="418" y="42" width="136" height="48" rx="5" fill="white" stroke="#adc9cf"/>
+ <text x="428" y="61" class="wideCall" font-size="12.8" font-weight="650" fill="#133348">WA Region A · R06</text>
+ <text x="428" y="78" class="wideCall" font-size="12.4" fill="#496578">52 tests </text>
+ <text x="486" y="62" text-anchor="middle" class="smCall" font-size="18" font-weight="650" fill="#133348">Region A</text>
+ <text x="486" y="81" text-anchor="middle" class="smCall" font-size="17" fill="#496578">52 tests </text></g><g><path d="M253 139 L163 123" fill="none" stroke="#579490" stroke-width="1.4"/>
+ <circle cx="253" cy="139" r="14" fill="#579490" opacity=".16"/>
+ <circle cx="253" cy="139" r="14" fill="none" stroke="none" stroke-width="2.3"/>
+ <circle cx="253" cy="139" r="8" fill="#007b7a" stroke="#fff" stroke-width="3"/>
+ <rect x="27" y="99" width="136" height="48" rx="5" fill="white" stroke="#adc9cf"/>
+ <text x="37" y="118" class="wideCall" font-size="12.8" font-weight="650" fill="#133348">WA Region B · R07</text>
+ <text x="37" y="135" class="wideCall" font-size="12.4" fill="#496578">44 tests </text>
+ <text x="95" y="119" text-anchor="middle" class="smCall" font-size="18" font-weight="650" fill="#133348">Region B</text>
+ <text x="95" y="138" text-anchor="middle" class="smCall" font-size="17" fill="#496578">44 tests </text></g><g><path d="M286 269 L420 261" fill="none" stroke="#ac5810" stroke-width="1.4"/>
+ <circle cx="286" cy="269" r="14" fill="#ac5810" opacity=".16"/>
+ <circle cx="286" cy="269" r="14" fill="none" stroke="#ac5810" stroke-width="2.3"/>
+ <circle cx="286" cy="269" r="8" fill="#007b7a" stroke="#fff" stroke-width="3"/>
+ <rect x="420" y="237" width="136" height="48" rx="5" fill="white" stroke="#ac5810"/>
+ <text x="430" y="256" class="wideCall" font-size="12.8" font-weight="650" fill="#133348">WA Region C · R08</text>
+ <text x="430" y="273" class="wideCall" font-size="12.4" fill="#894611">21 tests · Check</text>
+ <text x="488" y="257" text-anchor="middle" class="smCall" font-size="18" font-weight="650" fill="#133348">Region C</text>
+ <text x="488" y="276" text-anchor="middle" class="smCall" font-size="17" fill="#894611">21 tests · Check</text></g></svg></div>
+<div class="legend"><div class="left"><i></i>Trial region<i></i>Reporting check</div><span>Illustrative markers · Synthetic regions</span></div></div></section>
+<section class="sl-check"><div>
+<div class="check-label">Changes to review &nbsp; / &nbsp; WA Region C · C028</div>
+<h3>No tests recorded at Mangrove Station for two weeks</h3>
+<p>From 17–30 Nov, WA trial sites recorded 33 tests. Mangrove Station recorded none after 16 in the previous eight weeks. Check the local log and reporting feed.</p></div>
+<div class="chart"><div class="row"><b>C028 · Weekly tests</b><span>Week starting · All methods</span></div><div class="bars"><div class="bar "><b>2</b><i style="height:26px"></i><span>22 Sep</span></div><div class="bar "><b>4</b><i style="height:52px"></i><span>29</span></div><div class="bar "><b>2</b><i style="height:26px"></i><span>6 Oct</span></div><div class="bar "><b>0</b><i style="height:2px"></i><span>13</span></div><div class="bar "><b>2</b><i style="height:26px"></i><span>20</span></div><div class="bar "><b>2</b><i style="height:26px"></i><span>27</span></div><div class="bar "><b>2</b><i style="height:26px"></i><span>3 Nov</span></div><div class="bar "><b>2</b><i style="height:26px"></i><span>10</span></div><div class="bar flag"><b>0</b><i style="height:2px"></i><span>17</span></div><div class="bar flag"><b>0</b><i style="height:2px"></i><span>24</span></div></div></div>
+<div class="sl-check-actions"><div class="action">Review evidence &nbsp; →</div><span class="link">View all changes</span></div></section>
+<footer>Static design reference &nbsp; · &nbsp; Aggregated from the <a href="https://github.com/perth-ai/hack-for-hearts-data">Hack for Hearts synthetic dataset</a>, Interfuze, <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a> &nbsp; · &nbsp; WA outline adapted from Natural Earth.</footer>
+</div></main>
+<script>
+const byId=id=>document.getElementById(id),btn=byId('copy'),panel=byId('panel'),src=byId('source'),toggle=byId('toggle')
+function showPanel(show){panel.hidden=!show;toggle.textContent=show?'접기':'프롬프트 보기'}
+toggle.onclick=()=>showPanel(panel.hidden)
+btn.onclick=async()=>{
+ let ok=false
+ try{await navigator.clipboard.writeText(src.value);ok=true}catch{
+ showPanel(true);src.focus();src.select();try{ok=document.execCommand('copy')}catch{}}
+ if(ok){btn.textContent='복사 완료 · Codex에 붙여넣기';showPanel(false)}
+ else{byId('message').textContent='자동 복사가 차단됐어요. 선택된 텍스트를 Ctrl+C로 복사하세요.';btn.textContent='Ctrl+C 로 복사'}
+}
+</script></body></html>
